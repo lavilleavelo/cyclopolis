@@ -934,7 +934,7 @@ export const useMap = ({
         ...feature.properties,
       },
     }));
-    if (perspectives.length === 0) {
+    if (perspectives.length === 0 && !map.getSource('perspectives')) {
       return;
     }
 

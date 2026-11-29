@@ -3,6 +3,7 @@ import {
   type FilterActions,
   isCompteurFeature,
   isLineStringFeature,
+  isPerspectiveFeature,
   isPointFeature,
   type LaneQuality,
   type LaneStatus,
@@ -115,6 +116,7 @@ export function useBikeLaneFilters({
   const lineFilters = ref<LineFilterItem[]>([]);
 
   const showCounters = ref(false);
+  const showPerspectives = ref(false);
 
   const dateRange = ref<[number, number]>([0, 0]);
   const minDate = ref(0);
@@ -150,6 +152,8 @@ export function useBikeLaneFilters({
     if (Object.hasOwn(query, 'counters') || query.modal === 'counter') {
       showCounters.value = query.counters === '1' || query.modal === 'counter';
     }
+
+    showPerspectives.value = query.photos === '1';
 
     if (lineFilters.value.length > 0 && Object.hasOwn(query, 'lines')) {
       const linesQuery = query.lines;
@@ -305,7 +309,7 @@ export function useBikeLaneFilters({
   });
 
   watch(
-    [statusFilters, typeFilters, qualityFilters, lineFilters, dateRange, showCounters],
+    [statusFilters, typeFilters, qualityFilters, lineFilters, dateRange, showCounters, showPerspectives],
     () => {
       if (!isReady.value) {
         return;
@@ -337,6 +341,12 @@ export function useBikeLaneFilters({
         newQuery.counters = '1';
       } else {
         delete newQuery.counters;
+      }
+
+      if (showPerspectives.value) {
+        newQuery.photos = '1';
+      } else {
+        delete newQuery.photos;
       }
 
       if (lineFilters.value.length > 0) {
@@ -378,6 +388,10 @@ export function useBikeLaneFilters({
     return (allFeatures.value ?? []).filter((feature) => {
       if (isCompteurFeature(feature)) {
         return showCounters.value;
+      }
+
+      if (isPerspectiveFeature(feature) && !showPerspectives.value) {
+        return false;
       }
 
       if (isLineStringFeature(feature) || isPointFeature(feature)) {
@@ -440,6 +454,7 @@ export function useBikeLaneFilters({
     maxDate,
     dateSteps,
     showCounters,
+    showPerspectives,
   };
 
   const actions: FilterActions = {
@@ -460,6 +475,9 @@ export function useBikeLaneFilters({
     },
     toggleShowCounters() {
       showCounters.value = !showCounters.value;
+    },
+    toggleShowPerspectives() {
+      showPerspectives.value = !showPerspectives.value;
     },
   };
 

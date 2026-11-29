@@ -189,6 +189,23 @@
       </div>
     </div>
 
+    <div v-if="filters && actions" class="mt-1 border-t border-gray-100 pt-1">
+      <button
+        type="button"
+        :aria-pressed="filters.showPerspectives.value"
+        :class="[
+          'flex w-full items-center gap-2 rounded px-1 py-0.5 text-left transition-opacity hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-lvv-blue-500',
+          filters.showPerspectives.value ? '' : 'opacity-40',
+        ]"
+        @click="actions.toggleShowPerspectives()"
+      >
+        <div :class="['flex shrink-0 justify-center', sampleWidthClass]">
+          <img src="/icons/camera.png" alt="" class="h-4 w-4" />
+        </div>
+        <span>photos <span class="text-gray-400">· en zoomant</span></span>
+      </button>
+    </div>
+
     <button
       v-if="hasHiddenRows"
       type="button"
