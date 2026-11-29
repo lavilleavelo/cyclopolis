@@ -21,7 +21,7 @@ export function useBikeLaneFilters({
   allGeojsons,
   allLines,
   otherNetworks,
-  syncDisplayMode = false,
+  defaultDisplayMode,
 }: UseBikeLaneFiltersOptions) {
   const { getAllUniqLineStrings, getDistance } = useStats();
   const { getLineColor } = useColors();
@@ -143,8 +143,8 @@ export function useBikeLaneFilters({
       qualityFilters.value.forEach((f) => (f.isEnabled = f.qualities.every((q) => enabled.includes(q))));
     }
 
-    if (syncDisplayMode && import.meta.client) {
-      mapDisplayMode.value = MAP_DISPLAY_MODES.find((mode) => mode.id === query.display)?.id ?? 'line';
+    if (defaultDisplayMode && import.meta.client) {
+      mapDisplayMode.value = MAP_DISPLAY_MODES.find((mode) => mode.id === query.display)?.id ?? defaultDisplayMode;
     }
 
     if (Object.hasOwn(query, 'counters') || query.modal === 'counter') {
@@ -187,12 +187,12 @@ export function useBikeLaneFilters({
     });
   });
 
-  if (syncDisplayMode) {
+  if (defaultDisplayMode) {
     watch([mapDisplayMode, isReady], ([displayMode, ready]) => {
       if (!ready || currentPage !== route.name) {
         return;
       }
-      const display = displayMode === 'line' ? undefined : displayMode;
+      const display = displayMode === defaultDisplayMode ? undefined : displayMode;
       if (route.query.display === display) {
         return;
       }

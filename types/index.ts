@@ -1,6 +1,7 @@
 import type { Collections } from '@nuxt/content';
 import type { Ref } from 'vue';
 import type { LineCategory } from '~/helpers/lines';
+import type { MapDisplayMode } from '~/helpers/map-display';
 
 export type LaneType =
   | 'bidirectionnelle'
@@ -200,5 +201,5 @@ export interface UseBikeLaneFiltersOptions {
   allGeojsons?: Ref<Pick<Collections['voiesCyclablesGeojson'], 'features'>[] | undefined | null>;
   allLines?: Ref<{ line: number }[] | undefined | null>;
   otherNetworks?: Ref<{ line: number; features: unknown[] }[] | undefined | null>;
-  syncDisplayMode?: boolean;
+  defaultDisplayMode?: MapDisplayMode;
 }
