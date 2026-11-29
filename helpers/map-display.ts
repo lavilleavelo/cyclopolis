@@ -36,6 +36,7 @@ export type LaneTypeStyle = {
   dasharray?: number[];
   dotted?: boolean;
   crosses?: boolean;
+  hideQualityOutline?: boolean;
 };
 
 export const LANE_TYPE_STYLES: LaneTypeStyle[] = [
@@ -78,8 +79,17 @@ export const LANE_TYPE_STYLES: LaneTypeStyle[] = [
     color: LVV_PINK,
     width: THICK_WIDTH,
     dotted: true,
+    hideQualityOutline: true,
   },
-  { id: 'voie-bus', label: 'Voie bus', types: ['voie-bus'], color: LVV_PINK, width: THIN_WIDTH, dotted: true },
+  {
+    id: 'voie-bus',
+    label: 'Voie bus',
+    types: ['voie-bus'],
+    color: LVV_PINK,
+    width: THIN_WIDTH,
+    dotted: true,
+    hideQualityOutline: true,
+  },
   {
     id: 'velorue',
     label: 'Vélorue',
@@ -114,8 +124,8 @@ export const LANE_TYPE_STYLES: LaneTypeStyle[] = [
   },
 ];
 
-export function isQualityShownByLaneType(type: LaneType): boolean {
-  return LANE_TYPE_STYLES.some((style) => style.quality && style.types.includes(type));
+export function hidesQualityOutline(type: LaneType): boolean {
+  return LANE_TYPE_STYLES.some((style) => (style.quality || style.hideQualityOutline) && style.types.includes(type));
 }
 
 export function matchesLaneTypeStyle(

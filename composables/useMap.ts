@@ -42,7 +42,7 @@ import {
   getLaneTypeDasharray,
   getLaneTypeLayerId,
   getStatusColor,
-  isQualityShownByLaneType,
+  hidesQualityOutline,
 } from '~/helpers/map-display';
 import { type CanvasDashAnimator, createCanvasDashAnimator } from '~/helpers/canvas-animator';
 import printConfig from '~/print-config.json';
@@ -1321,7 +1321,7 @@ export const useMap = ({
         feature.properties.quality === 'unsatisfactory' &&
         feature.properties.status !== 'postponed' &&
         feature.properties.status !== 'priority-2030' &&
-        !(isLaneTypeMode && isQualityShownByLaneType(feature.properties.type))
+        !(isLaneTypeMode && hidesQualityOutline(feature.properties.type))
       ) {
         unsatisfactory.push(feature);
       }
