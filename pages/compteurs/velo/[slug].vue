@@ -21,7 +21,12 @@
     </ClientOnly>
 
     <CounterTestBanner v-if="counter.test" />
-    <CounterMaintenanceBanner :counts="counter.counts" :counter="{ type: 'velo', idPdc: counter.idPdc }" />
+    <CounterMaintenanceBanner
+      :counts="counter.counts"
+      :counter="{ type: 'velo', idPdc: counter.idPdc }"
+      :incidents="counter.incidents"
+      details-href="#pannes"
+    />
 
     <CounterStatsSummary v-if="counterStats" :stats="counterStats" />
 
@@ -79,6 +84,8 @@
     <CounterPhotos :id-pdc="counter.idPdc" :name="counter.name" />
 
     <CounterSensor :id-pdc="counter.idPdc" :name="counter.name" :source="counter.source" />
+
+    <CounterIncidents :incidents="counter.incidents" :counts="counter.counts" />
 
     <CounterLinks :voiture="matchingVoitureCounter?.path" :comparison="comparisonPath" class="mt-10" />
   </ContentFrame>
@@ -141,7 +148,7 @@ const features = computed(() => {
   return [...vlFeatures, ...counterFeatures];
 });
 
-const counterStats = computed(() => buildCounterStats(counter.value?.counts ?? [], 'vélos'));
+const counterStats = computed(() => buildCounterStats(counter.value?.counts ?? [], 'vélos', counter.value?.incidents));
 
 const PAGE_TITLE = `Compteur vélo ${counter.value.name}${counter.value.arrondissement ? ` (${counter.value.arrondissement})` : ''} | Cyclopolis`;
 const DESCRIPTION = `Compteur vélo ${counter.value.name}${counter.value.arrondissement ? ` à ${counter.value.arrondissement}` : ''}. ${counterStats.value.summarySentence} Suivez l'évolution de la fréquentation cycliste mois par mois et année par année.`;
