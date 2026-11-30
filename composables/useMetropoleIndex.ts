@@ -1,4 +1,5 @@
 import type { Collections } from '@nuxt/content';
+import { isPartialMonth } from '~/composables/useCounterIncidents';
 
 export const REFERENCE_YEAR = 2019;
 export const MIN_MATCHED_MONTHS_PER_YEAR = 6;
@@ -42,6 +43,10 @@ function parseYear(monthStr: string): number {
 
 function parseMonth(monthStr: string): number {
   return Number(monthStr.slice(5, 7)) - 1;
+}
+
+function usableCount(counter: Counter, entry: { month: string; count: number }): number {
+  return isPartialMonth(counter.incidents, entry.month) ? 0 : entry.count;
 }
 
 function computeLastYear(counters: Counter[]): number {
@@ -89,7 +94,7 @@ export function useMetropoleIndex() {
             map.set(y, new Map());
           }
 
-          map.get(y)!.set(m, c.count);
+          map.get(y)!.set(m, usableCount(counter, c));
           if (y === REFERENCE_YEAR) {
             has2019 = true;
           }
@@ -201,6 +206,7 @@ export function useMetropoleIndex() {
       let referenceYearTotal = 0;
 
       const monthly = new Map<number, Map<number, number>>();
+      const usableMonthly = new Map<number, Map<number, number>>();
       for (const c of counter.counts) {
         const y = parseYear(c.month);
         const m = parseMonth(c.month);
@@ -218,18 +224,21 @@ export function useMetropoleIndex() {
 
         if (!monthly.has(y)) {
           monthly.set(y, new Map());
+          usableMonthly.set(y, new Map());
         }
 
         monthly.get(y)!.set(m, c.count);
+        usableMonthly.get(y)!.set(m, usableCount(counter, c));
       }
 
       const availabilityPct = totalMonths === 0 ? 0 : (available / totalMonths) * 100;
 
-      const baseMonths = monthly.get(REFERENCE_YEAR);
+      const baseMonths = usableMonthly.get(REFERENCE_YEAR);
       let hasAnyValidYear = false;
       const perYear = years.map((y, yIdx) => {
         const yMonths = monthly.get(y);
-        if (!yMonths) {
+        const yUsableMonths = usableMonthly.get(y);
+        if (!yMonths || !yUsableMonths) {
           return null;
         }
 
@@ -244,10 +253,11 @@ export function useMetropoleIndex() {
           if (yVal > 0) yearMonthsAvailable++;
           yearTotal += yVal;
           const baseVal = baseMonths?.get(m) ?? 0;
-          if (baseVal > 0 && yVal > 0) {
+          const yUsableVal = yUsableMonths.get(m) ?? 0;
+          if (baseVal > 0 && yUsableVal > 0) {
             matchedMonths++;
             baselineSumMatched += baseVal;
-            yearSumMatched += yVal;
+            yearSumMatched += yUsableVal;
           }
         }
 
@@ -260,14 +270,14 @@ export function useMetropoleIndex() {
         let yoyDelta: number | null = null;
         if (yIdx > 0) {
           const prevY = years[yIdx - 1];
-          const prevMonths = monthly.get(prevY);
+          const prevMonths = usableMonthly.get(prevY);
           if (prevMonths) {
             let prevSumMatched = 0;
             let currSumMatched = 0;
             let matchedPrev = 0;
             for (let m = 0; m < 12; m++) {
               const prevVal = prevMonths.get(m) ?? 0;
-              const currVal = yMonths.get(m) ?? 0;
+              const currVal = yUsableMonths.get(m) ?? 0;
               if (prevVal > 0 && currVal > 0) {
                 matchedPrev++;
                 prevSumMatched += prevVal;
