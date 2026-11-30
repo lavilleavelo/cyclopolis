@@ -41,6 +41,7 @@
 
 <script setup lang="ts">
 import { partialPlotBands } from '~/composables/useCounterIncidents';
+import { VELO_PARTIAL_NOTE, partialTooltipFormatter } from '~/composables/usePartialTooltip';
 import { integerQueryParam, useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 import { addShareChartIcons, destroyChartIcons } from '~/helpers/chartIcons';
 
@@ -165,6 +166,7 @@ function buildChart(
     tooltip: {
       pointFormat: '<span style="color:{series.color}">{series.name}</span>: <b>{point.y}%</b><br/>',
       shared: true,
+      formatter: partialTooltipFormatter(partial, VELO_PARTIAL_NOTE),
     },
     plotOptions: {
       area: {

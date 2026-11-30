@@ -45,6 +45,7 @@
 
 <script setup lang="ts">
 import { partialPlotBands } from '~/composables/useCounterIncidents';
+import { VELO_PARTIAL_NOTE, partialTooltipFormatter } from '~/composables/usePartialTooltip';
 import { integerQueryParam, useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 
 const props = defineProps<{
@@ -149,7 +150,11 @@ const chartOptions = computed(() => {
       plotBands: partialPlotBands(d.partial),
     },
     yAxis: { min: 0, title: { text: 'Passages' } },
-    tooltip: { shared: true, valueSuffix: ' passages' },
+    tooltip: {
+      shared: true,
+      valueSuffix: ' passages',
+      formatter: partialTooltipFormatter(d.partial, VELO_PARTIAL_NOTE),
+    },
     plotOptions: {
       area: {
         stacking: 'normal',
