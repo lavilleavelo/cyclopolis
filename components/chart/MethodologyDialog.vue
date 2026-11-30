@@ -24,6 +24,10 @@
             <strong>Redressement des mois en panne&nbsp;:</strong> pour comparer une année <em>Y</em> à 2019, on
             n'additionne que les mois où le compteur a tourné <em>à la fois</em> en 2019 et à <em>l'année Y</em>.
           </p>
+          <p v-if="kindLabel.includes('vélo')">
+            <strong>Mois partiels&nbsp;:</strong> pour les compteurs vélo, un mois où une partie des capteurs était en
+            panne, ou qui compte au moins 3 jours sans donnée, est écarté comme un mois en panne.
+          </p>
 
           <details class="group">
             <summary class="cursor-pointer text-gray-900 select-none flex items-center gap-1">
