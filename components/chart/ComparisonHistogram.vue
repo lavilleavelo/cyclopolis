@@ -14,6 +14,7 @@
 <script setup lang="ts">
 import { VELO_COLOR } from '~/composables/useCounterDetailedStats';
 import { partialColumnStyle } from '~/composables/useCounterIncidents';
+import { VELO_PARTIAL_NOTE, partialTooltipFormatter } from '~/composables/usePartialTooltip';
 
 const props = defineProps<{
   name: string;
@@ -59,6 +60,7 @@ function getRollingData() {
     categories: results.map((d) => d.label),
     velo: results.map((d) => (d.veloPartial ? { y: d.velo, ...partialColumnStyle(VELO_COLOR) } : d.velo)),
     voiture: results.map((d) => d.voiture),
+    partial: results.map((d) => d.veloPartial),
     hasPartialData: results.some((d) => d.veloPartial),
   };
 }
@@ -75,7 +77,11 @@ const chartOptions = computed(() => {
     credits: { enabled: false },
     xAxis: { categories: d.categories, labels: { autoRotation: [-45], style: { fontSize: '10px' } } },
     yAxis: { min: 0, title: { text: 'Passages' } },
-    tooltip: { shared: true, valueSuffix: ' passages' },
+    tooltip: {
+      shared: true,
+      valueSuffix: ' passages',
+      formatter: partialTooltipFormatter(d.partial, VELO_PARTIAL_NOTE),
+    },
     plotOptions: {
       column: { pointPadding: 0.1, borderWidth: 0, groupPadding: 0.15 },
       series: { dataLabels: { enabled: true } },

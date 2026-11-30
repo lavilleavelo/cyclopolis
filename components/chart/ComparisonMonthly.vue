@@ -105,6 +105,7 @@
 import { Listbox, ListboxButton, ListboxOptions, ListboxOption } from '@headlessui/vue';
 import { VELO_COLOR } from '~/composables/useCounterDetailedStats';
 import { partialColumnStyle, partialPlotBands } from '~/composables/useCounterIncidents';
+import { VELO_PARTIAL_NOTE, partialTooltipFormatter } from '~/composables/usePartialTooltip';
 import { integerQueryParam, useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 
 const props = defineProps<{
@@ -179,7 +180,14 @@ const singleMonthChartOptions = computed(() => {
     credits: { enabled: false },
     xAxis: { categories, labels: { autoRotation: [-45], style: { fontSize: '10px' } } },
     yAxis: { min: 0, title: { text: 'Passages' } },
-    tooltip: { shared: true, valueSuffix: ' passages' },
+    tooltip: {
+      shared: true,
+      valueSuffix: ' passages',
+      formatter: partialTooltipFormatter(
+        filtered.map((item) => !!item.veloPartial),
+        VELO_PARTIAL_NOTE,
+      ),
+    },
     plotOptions: {
       column: { pointPadding: 0.1, borderWidth: 0, groupPadding: 0.15 },
       series: { dataLabels: { enabled: true } },
@@ -229,7 +237,15 @@ const monthlyChartOptions = computed(() => {
       plotBands: partialPlotBands(recent.map((item) => !!item.veloPartial)),
     },
     yAxis: { min: 0, title: { text: 'Passages' } },
-    tooltip: { shared: true, crosshairs: true, valueSuffix: ' passages' },
+    tooltip: {
+      shared: true,
+      crosshairs: true,
+      valueSuffix: ' passages',
+      formatter: partialTooltipFormatter(
+        recent.map((item) => !!item.veloPartial),
+        VELO_PARTIAL_NOTE,
+      ),
+    },
     plotOptions: { line: { marker: { radius: 2 } } },
     series: [
       {

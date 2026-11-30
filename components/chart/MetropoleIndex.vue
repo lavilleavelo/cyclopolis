@@ -225,6 +225,7 @@
 <script setup lang="ts">
 import type { Collections } from '@nuxt/content';
 import { partialColumnStyle } from '~/composables/useCounterIncidents';
+import { INDEX_PARTIAL_NOTE, partialTooltipFormatter } from '~/composables/usePartialTooltip';
 
 const props = withDefaults(
   defineProps<{
@@ -264,7 +265,13 @@ function monthlyChartFor(row: { name: string; monthly: { month: string; count: n
       tickInterval: Math.max(1, Math.floor(data.length / 12)),
     },
     yAxis: { min: 0, title: { text: 'Passages' } },
-    tooltip: { valueSuffix: ' passages' },
+    tooltip: {
+      valueSuffix: ' passages',
+      formatter: partialTooltipFormatter(
+        data.map((d) => d.partial),
+        INDEX_PARTIAL_NOTE,
+      ),
+    },
     plotOptions: { column: { pointPadding: 0.05, borderWidth: 0 } },
     legend: { enabled: false },
     series: [
