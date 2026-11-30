@@ -26,6 +26,8 @@ Cyclopolis :
 
 ## Aide aux contributeurs/trices non développeurs/euses
 
+La page `/editeur` permet de modifier les voies sans toucher aux fichiers. On y dessine les tronçons sur la carte, en suivant les rues d'OpenStreetMap, et on remplit leur statut et leur type dans un formulaire. Les modifications partent ensuite sur GitHub, sous forme de proposition vers la branche `2030`. Pour l'instant, l'éditeur ne travaille que sur cette branche.
+
 le `status` de chaque tronçon peut prendre les valeurs définies [ici](types/index.ts#L13)
 
 le `type` de chaque tronçon peut prendre les valeurs définies [ici](types/index.ts#L1)
