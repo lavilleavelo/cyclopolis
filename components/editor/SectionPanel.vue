@@ -247,11 +247,11 @@
                 <span class="tabular-nums text-gray-500">{{ percent(entry.length) }} %</span>
                 <button
                   type="button"
-                  class="w-12 text-right text-xs text-lvv-blue-600 hover:underline disabled:text-gray-400 disabled:no-underline"
+                  class="whitespace-nowrap text-right text-xs text-lvv-blue-600 hover:underline disabled:text-gray-400 disabled:no-underline"
                   :disabled="entry.type === properties.type"
                   @click="update({ type: entry.type })"
                 >
-                  {{ entry.type === properties.type ? 'choisi' : 'choisir' }}
+                  {{ entry.type === properties.type ? 'Type actuel' : 'Utiliser ce type' }}
                 </button>
               </div>
               <div class="mt-0.5 h-1 rounded-full bg-gray-100">
@@ -261,15 +261,17 @@
           </ul>
           <div v-if="analysis.summary.names.length > 0">
             <p class="text-gray-600">Rues traversées</p>
-            <ul class="mt-1 flex flex-wrap gap-1">
-              <li v-for="entry in analysis.summary.names.slice(0, 6)" :key="entry.name">
+            <ul class="mt-1 space-y-1">
+              <li v-for="entry in analysis.summary.names.slice(0, 6)" :key="entry.name" class="flex items-center gap-2">
+                <span class="min-w-0 flex-1">{{ entry.name }}</span>
+                <span class="tabular-nums text-gray-500">{{ formatLength(entry.length) }}</span>
                 <button
                   type="button"
-                  class="rounded-full border border-gray-300 px-2 py-0.5 text-xs hover:border-lvv-blue-600 hover:text-lvv-blue-600"
-                  title="Utiliser comme nom du tronçon"
+                  class="whitespace-nowrap text-xs text-lvv-blue-600 hover:underline disabled:text-gray-400 disabled:no-underline"
+                  :disabled="properties.name === entry.name"
                   @click="update({ name: uniqueSectionName(entry.name) })"
                 >
-                  {{ entry.name }}
+                  {{ properties.name === entry.name ? 'Nom actuel' : 'Utiliser ce nom' }}
                 </button>
               </li>
             </ul>
