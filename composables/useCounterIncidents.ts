@@ -21,6 +21,9 @@ export type CountBar = {
 };
 
 const LONG_INCIDENT_MONTHS = 12;
+const NOTE_COLOR = '#B45309';
+const PARTIAL_NOTE = ['Passages sous-comptés sur cette période', '(capteurs en panne ou jours sans donnée)'];
+const REMAINING_PARTIAL_NOTE = ['Certains mois restent sous-comptés', "(compteur à l'arrêt ou jours sans donnée)"];
 
 const PARTIAL_COLOR = '#D97706';
 const HATCH_PATH = 'M 0 8 L 8 0 M -2 2 L 2 -2 M 6 10 L 10 6';
@@ -197,6 +200,18 @@ export function stackEstimateColumns(
   };
 }
 
+function tooltipNote(lines: string[]): string {
+  return `<span style="color: ${NOTE_COLOR}">${lines.join('<br/>')}</span>`;
+}
+
+export function partialTooltipNote(): string {
+  return tooltipNote(PARTIAL_NOTE);
+}
+
+export function partialPointNote(): string {
+  return ` <span style="color: ${NOTE_COLOR}">(sous-compté, capteurs en panne ou jours sans donnée)</span>`;
+}
+
 export function estimateTooltip({ title, bar, unit }: { title: string; bar: CountBar; unit: string }): string {
   const line = (label: string, value: number) => `${label} : <b>${value.toLocaleString('fr-FR')}</b> ${unit}`;
   return [
@@ -205,18 +220,22 @@ export function estimateTooltip({ title, bar, unit }: { title: string; bar: Coun
     line('Estimé', bar.estimated),
     line('Total', bar.measured + bar.estimated),
     ...(bar.indicative ? ["<i>Panne de plus d'un an, estimation approximative</i>"] : []),
+    ...(bar.partial ? [tooltipNote(REMAINING_PARTIAL_NOTE)] : []),
   ].join('<br/>');
 }
 
 type TooltipContext = { point: { index: number } };
-type TooltipApi = { defaultFormatter: (this: TooltipContext, tooltip: TooltipApi) => unknown };
+type TooltipApi = { defaultFormatter: (this: TooltipContext, tooltip: TooltipApi) => string | string[] };
 
 export function estimateTooltipFormatter(bars: CountBar[], titles: (string | number)[], unit: string) {
   return function (this: TooltipContext, tooltip: TooltipApi) {
     const bar = bars[this.point.index];
-    return bar && bar.estimated > 0
-      ? estimateTooltip({ title: String(titles[this.point.index] ?? ''), bar, unit })
-      : tooltip.defaultFormatter.call(this, tooltip);
+    if (bar && bar.estimated > 0) {
+      return estimateTooltip({ title: String(titles[this.point.index] ?? ''), bar, unit });
+    }
+
+    const lines = [tooltip.defaultFormatter.call(this, tooltip)].flat();
+    return bar?.partial ? [...lines, partialTooltipNote()] : lines;
   };
 }
 

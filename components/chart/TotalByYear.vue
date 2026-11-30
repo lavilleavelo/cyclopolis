@@ -151,7 +151,7 @@ const modeData = computed(() => (mode.value === 'ytd' ? getYtdData() : getRollin
 const chartOptions = computed(() => {
   const isDaily = displayMode.value === 'daily';
   const unit = isDaily ? 'passages/jour' : 'passages';
-  const { categories, bars, hasEstimate, stacking, measured, estimated } = modeData.value;
+  const { categories, bars, hasEstimate, hasPartialData, stacking, measured, estimated } = modeData.value;
   const titleSuffix = mode.value === 'ytd' ? ` (à date - janv. à ${latestMonthLabel})` : ' (12 mois glissants)';
 
   return {
@@ -163,7 +163,7 @@ const chartOptions = computed(() => {
     yAxis: { min: 0, title: { text: isDaily ? 'Passages / jour' : 'Passages' } },
     tooltip: {
       valueSuffix: ` ${unit}`,
-      ...(hasEstimate ? { formatter: estimateTooltipFormatter(bars, categories, unit) } : {}),
+      ...(hasEstimate || hasPartialData ? { formatter: estimateTooltipFormatter(bars, categories, unit) } : {}),
     },
     plotOptions: {
       column: { pointPadding: 0.2, borderWidth: 0, stacking },

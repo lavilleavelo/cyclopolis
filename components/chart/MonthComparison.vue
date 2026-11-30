@@ -80,6 +80,7 @@ import {
   isUnestimatedMonth,
   partialLineZones,
   partialMarkerStyle,
+  partialPointNote,
   stackEstimateColumns,
   summarizeCounts,
   type CountBar,
@@ -180,7 +181,7 @@ const singleMonthChartOptions = computed(() => {
   const isDaily = displayMode.value === 'daily';
   const unit = isDaily ? 'passages/jour' : 'passages';
   const bars = singleMonthCounts.value.map(barFor);
-  const { hasEstimate, stacking, measured, estimated } = stackEstimateColumns(bars, {
+  const { hasEstimate, hasPartialData, stacking, measured, estimated } = stackEstimateColumns(bars, {
     color: '#152B68',
     maxColor: '#C84271',
     labels: true,
@@ -195,7 +196,9 @@ const singleMonthChartOptions = computed(() => {
     yAxis: { min: 0, title: { text: isDaily ? 'Passages / jour' : 'Fréquentation' } },
     tooltip: {
       valueSuffix: ` ${unit}`,
-      ...(hasEstimate ? { formatter: estimateTooltipFormatter(bars, singleMonthYears.value, unit) } : {}),
+      ...(hasEstimate || hasPartialData
+        ? { formatter: estimateTooltipFormatter(bars, singleMonthYears.value, unit) }
+        : {}),
     },
     plotOptions: {
       column: { pointPadding: 0.2, borderWidth: 0, stacking },
@@ -252,7 +255,9 @@ const multiYearChartOptions = computed(() => {
           return { y: bar.measured + bar.estimated, custom: { note }, ...estimatedMarkerStyle(color) };
         }
 
-        return bar.partial ? { y: bar.measured, ...partialMarkerStyle() } : bar.measured;
+        return bar.partial
+          ? { y: bar.measured, custom: { note: partialPointNote() }, ...partialMarkerStyle() }
+          : bar.measured;
       });
 
       return {
@@ -286,7 +291,9 @@ const multiYearChartOptions = computed(() => {
       shared: true,
       crosshairs: true,
       valueSuffix: isDaily ? ' passages/jour' : ' passages',
-      ...(legend.value.hasEstimate && showEstimates.value ? { pointFormat: ESTIMATE_POINT_FORMAT } : {}),
+      ...(legend.value.hasPartialData || (legend.value.hasEstimate && showEstimates.value)
+        ? { pointFormat: ESTIMATE_POINT_FORMAT }
+        : {}),
     },
     plotOptions: {
       line: { connectNulls: false },
