@@ -645,7 +645,7 @@
         "status": "postponed",
         "type": "aucun",
         "quality": "unsatisfactory",
-        "link": "/voie-lyonnaise-11#point-du-jour-favorite-lyon-5"
+        "link": "/voie-lyonnaise-11#lyon-5-ménival-et-point-du-jour"
       },
       "geometry": {
         "type": "LineString",
@@ -663,7 +663,7 @@
         "status": "postponed",
         "type": "bandes-cyclables",
         "quality": "unsatisfactory",
-        "link": "/voie-lyonnaise-11#point-du-jour-favorite-lyon-5"
+        "link": "/voie-lyonnaise-11#lyon-5-ménival-et-point-du-jour"
       },
       "geometry": {
         "type": "LineString",
@@ -687,7 +687,7 @@
         "status": "postponed",
         "type": "aucun",
         "quality": "unsatisfactory",
-        "link": "/voie-lyonnaise-11#point-du-jour-favorite-lyon-5"
+        "link": "/voie-lyonnaise-11#lyon-5-ménival-et-point-du-jour"
       },
       "geometry": {
         "type": "LineString",
@@ -707,7 +707,7 @@
         "status": "postponed",
         "type": "aucun",
         "quality": "unsatisfactory",
-        "link": "/voie-lyonnaise-11#point-du-jour-favorite-lyon-5"
+        "link": "/voie-lyonnaise-11#lyon-5-ménival-et-point-du-jour"
       },
       "geometry": {
         "type": "LineString",
