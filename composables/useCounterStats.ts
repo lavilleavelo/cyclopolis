@@ -1,3 +1,4 @@
+import { hasPartialMonth, isPartialMonth, type CounterIncident } from '~/composables/useCounterIncidents';
 import type { Count } from '~/types';
 
 const MAX_GROWTH_YEARS = 6;
@@ -12,7 +13,9 @@ export type CounterStats = {
   latestMonthLabel: string;
   latestMonthDailyAverage: number;
   latestMonthCount: number;
+  isLatestMonthPartial: boolean;
   twelveMonthAverageDaily: number;
+  isTwelveMonthPartial: boolean;
   bestMonthLabel: string;
   bestMonthDailyAverage: number;
   growthYears: number;
@@ -42,7 +45,11 @@ function formatNumber(n: number): string {
   return Math.round(n).toLocaleString('fr-FR');
 }
 
-export function buildCounterStats(counts: Count[], unitLabel = 'passages'): CounterStats {
+export function buildCounterStats(
+  counts: Count[],
+  unitLabel = 'passages',
+  incidents?: CounterIncident[] | null,
+): CounterStats {
   if (counts.length === 0) {
     return {
       totalSinceStart: 0,
@@ -50,7 +57,9 @@ export function buildCounterStats(counts: Count[], unitLabel = 'passages'): Coun
       latestMonthLabel: '',
       latestMonthDailyAverage: 0,
       latestMonthCount: 0,
+      isLatestMonthPartial: false,
       twelveMonthAverageDaily: 0,
+      isTwelveMonthPartial: false,
       bestMonthLabel: '',
       bestMonthDailyAverage: 0,
       growthYears: 0,
@@ -83,7 +92,7 @@ export function buildCounterStats(counts: Count[], unitLabel = 'passages'): Coun
   }));
   const best = dailyAverages.reduce((acc, cur) => (cur.daily > acc.daily ? cur : acc), dailyAverages[0]!);
 
-  const growth = computeGrowth(sorted);
+  const growth = computeGrowth(sorted, incidents);
 
   const summaryParts = [
     `En moyenne ${formatNumber(twelveMonthAverageDaily)} ${unitLabel} par jour sur les 12 derniers mois.`,
@@ -104,7 +113,12 @@ export function buildCounterStats(counts: Count[], unitLabel = 'passages'): Coun
     latestMonthLabel: formatMonthLabel(latestMonth.month),
     latestMonthDailyAverage,
     latestMonthCount: latestMonth.count,
+    isLatestMonthPartial: isPartialMonth(incidents, latestMonth.month),
     twelveMonthAverageDaily,
+    isTwelveMonthPartial: hasPartialMonth(
+      incidents,
+      last12.map((c) => c.month),
+    ),
     bestMonthLabel: formatMonthLabel(best.iso),
     bestMonthDailyAverage: best.daily,
     growthYears: growth.growthYears,
@@ -129,19 +143,22 @@ function totalForWindow(
   sortedCounts: Count[],
   startMonthIdx: number,
   endMonthIdx: number,
-): { total: number; matched: number } {
+  incidents?: CounterIncident[] | null,
+): { total: number; matched: number; partial: boolean } {
   let total = 0;
   let matched = 0;
+  let partial = false;
 
   for (const c of sortedCounts) {
     const idx = monthIndexOf(c.month);
     if (idx >= startMonthIdx && idx <= endMonthIdx) {
       total += c.count;
       matched += 1;
+      partial ||= isPartialMonth(incidents, c.month);
     }
   }
 
-  return { total, matched };
+  return { total, matched, partial };
 }
 
 function emptyGrowth() {
@@ -173,7 +190,10 @@ function rangeLabelFromMonthIdx(startIdx: number, endIdx: number): string {
   return `${startLabel} → ${endLabel}`;
 }
 
-function computeGrowth(sortedCounts: Count[]): {
+function computeGrowth(
+  sortedCounts: Count[],
+  incidents?: CounterIncident[] | null,
+): {
   growthYears: number;
   growthPercent: number | null;
   growthFromYear: number | null;
@@ -192,8 +212,8 @@ function computeGrowth(sortedCounts: Count[]): {
   const latestYear = new Date(latest.month).getUTCFullYear();
   const recentStartIdx = latestIdx - 11;
 
-  const recent = totalForWindow(sortedCounts, recentStartIdx, latestIdx);
-  if (recent.matched < 12 || recent.total === 0) {
+  const recent = totalForWindow(sortedCounts, recentStartIdx, latestIdx, incidents);
+  if (recent.matched < 12 || recent.total === 0 || recent.partial) {
     return emptyGrowth();
   }
 
@@ -214,8 +234,8 @@ function computeGrowth(sortedCounts: Count[]): {
       continue;
     }
 
-    const ref = totalForWindow(sortedCounts, refStartIdx, refEndIdx);
-    if (ref.matched < 12 || ref.total === 0) {
+    const ref = totalForWindow(sortedCounts, refStartIdx, refEndIdx, incidents);
+    if (ref.matched < 12 || ref.total === 0 || ref.partial) {
       continue;
     }
 
