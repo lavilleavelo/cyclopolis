@@ -154,6 +154,20 @@ export default defineContentConfig({
           )
           .optional(),
         lines: z.array(z.number()).optional(),
+        incidents: z
+          .array(
+            z.object({
+              type: z.enum(['partial', 'outage']),
+              from: z.string(),
+              to: z.string().optional(),
+              channels: z.array(z.string()).optional(),
+              share: z.number().optional(),
+              message: z.string().optional(),
+              ignored: z.boolean().optional(),
+              manual: z.boolean().optional(),
+            }),
+          )
+          .optional(),
         counts: z.array(
           z.object({
             month: z.string(),

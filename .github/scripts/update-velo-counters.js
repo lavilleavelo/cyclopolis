@@ -8,9 +8,10 @@
 const fs = require('fs');
 const path = require('path');
 const dayjs = require('dayjs');
+const { analyzeCounter, mergeIncidents, findRevisedMonths } = require('./counter-incidents');
 dayjs().format();
 
-const CONCURRENCY = 8;
+const CONCURRENCY = 4;
 const MAX_ATTEMPTS = 3;
 const FETCH_TIMEOUT_MS = 60_000;
 const GRAND_LYON_CHANNELS_URL =
@@ -18,6 +19,8 @@ const GRAND_LYON_CHANNELS_URL =
 const GRAND_LYON_MEASURES_URL =
   'https://data.grandlyon.com/fr/datapusher/ws/timeseries/pvo_patrimoine_voirie.pvocomptagemeasure/all.json';
 const GRAND_LYON_MOBILITY_TYPES = ['BIKE', 'E-SCOOTER'];
+const ECO_COUNTER_MOBILITY_TYPES = { 2: 'BIKE', 13: 'E-SCOOTER' };
+const ECO_COUNTER_INTERVALS = { day: '4', month: '6' };
 
 const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
 
@@ -26,10 +29,11 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
   const allCounters = await getAllCounters();
   const trackedCounters = getTrackedCounters();
   const failures = [];
+  const results = [];
 
   for (let i = 0; i < trackedCounters.length; i += CONCURRENCY) {
     const batch = trackedCounters.slice(i, i + CONCURRENCY);
-    await Promise.all(batch.map((tracked) => updateCounter({ tracked, allCounters, failures })));
+    await Promise.all(batch.map((tracked) => updateCounter({ tracked, allCounters, failures, results })));
   }
 
   const untrackedCounters = allCounters.filter(
@@ -44,6 +48,8 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
 
   console.log(`\n${trackedCounters.length} counters processed in ${Math.round((Date.now() - startedAt) / 1000)}s`);
 
+  writeReport(results);
+
   if (failures.length > 0) {
     console.error(`\n${failures.length} counter(s) could not be updated:`);
     for (const { name, error } of failures) {
@@ -53,7 +59,7 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
   }
 })();
 
-async function updateCounter({ tracked, allCounters, failures }) {
+async function updateCounter({ tracked, allCounters, failures, results }) {
   const { file, counter: trackCounter } = tracked;
   const isGrandLyon = trackCounter.source === 'grand-lyon';
   const counter = allCounters.find((c) => c.idPdc === trackCounter.idPdc);
@@ -63,10 +69,19 @@ async function updateCounter({ tracked, allCounters, failures }) {
   }
 
   try {
-    const updatedCounts = isGrandLyon
-      ? await getGrandLyonCounts(trackCounter.idPdc)
-      : await getUpdatedCounts({ idPdc: trackCounter.idPdc, flowIds: counter.flowIds });
-    updateFile({ file, counter: { ...trackCounter, counts: updatedCounts } });
+    const data = isGrandLyon
+      ? await getGrandLyonData(trackCounter.idPdc)
+      : await getEcoCounterData({ idPdc: trackCounter.idPdc, flows: counter.flows });
+    const { counts, incidents: detectedIncidents } = analyzeCounter(data);
+    const incidents = mergeIncidents(trackCounter.incidents, detectedIncidents);
+    const { counts: previousCounts, incidents: previousIncidents = [], ...properties } = trackCounter;
+    updateFile({ file, counter: { ...properties, ...(incidents.length > 0 ? { incidents } : {}), counts } });
+    results.push({
+      name: trackCounter.name,
+      incidents,
+      previousIncidents,
+      revisedMonths: findRevisedMonths(previousCounts, counts),
+    });
     console.log(`<<<<<<< ${trackCounter.name} >>>>>>>`);
   } catch (error) {
     console.error(`<<<<<<< ${trackCounter.name} >>>>>>> FAILED: ${error.message}`);
@@ -82,7 +97,7 @@ async function getAllCounters() {
     return allCounters.map((counter) => ({
       name: counter.nom,
       idPdc: counter.idPdc,
-      flowIds: counter.pratique.map((item) => item.id).join(';'),
+      flows: counter.pratique.map((item) => ({ id: item.id, type: ECO_COUNTER_MOBILITY_TYPES[item.pratique] })),
     }));
   } else {
     console.error('[getAllCounters] An error happened while fetching counters');
@@ -102,43 +117,70 @@ function getTrackedCounters() {
   });
 }
 
-async function getUpdatedCounts({ idPdc, flowIds }) {
-  const URL =
-    `https://www.eco-visio.net/api/aladdin/1.0.0/pbl/publicwebpageplus/data/${idPdc}?` +
-    new URLSearchParams({
-      idOrganisme: '3902',
-      idPdc,
-      flowIds,
-      debut: '01/01/2015',
-      fin: dayjs().startOf('month').format('DD/MM/YYYY'),
-      interval: '6', // month
+async function getEcoCounterData({ idPdc, flows }) {
+  const channels = [];
+  for (const flow of flows) {
+    const rows = await fetchEcoCounterRows({ idPdc, flowIds: flow.id, interval: ECO_COUNTER_INTERVALS.month });
+    channels.push({
+      id: String(flow.id),
+      type: flow.type,
+      counts: new Map(rows.map(([date, count]) => [toMonth(date), Number(count)])),
     });
+  }
 
-  const counts = await fetchJson(URL);
-  return counts.map((count) => {
-    const date = new Date(count[0]);
-    const year = date.toLocaleDateString('fr-FR', { year: 'numeric' });
-    const month = date.toLocaleDateString('fr-FR', { month: '2-digit' });
-    return {
-      month: `${year}-${month}-01`,
-      count: Number(count[1]),
-    };
+  const days = await fetchEcoCounterRows({
+    idPdc,
+    flowIds: flows.map((flow) => flow.id).join(';'),
+    interval: ECO_COUNTER_INTERVALS.day,
   });
+  const activeDays = new Map();
+  for (const [date, count] of days) {
+    if (Number(count) > 0) {
+      activeDays.set(toMonth(date), (activeDays.get(toMonth(date)) ?? 0) + 1);
+    }
+  }
+
+  return { channels, activeDays };
 }
 
-async function getGrandLyonCounts(siteId) {
-  const { values: channels } = await fetchJson(
+function fetchEcoCounterRows({ idPdc, flowIds, interval }) {
+  return fetchJson(
+    `https://www.eco-visio.net/api/aladdin/1.0.0/pbl/publicwebpageplus/data/${idPdc}?` +
+      new URLSearchParams({
+        idOrganisme: '3902',
+        idPdc,
+        flowIds,
+        debut: '01/01/2015',
+        fin: dayjs().startOf('month').format('DD/MM/YYYY'),
+        interval,
+      }),
+  );
+}
+
+function toMonth(usDate) {
+  const [month, , year] = usDate.split('/');
+  return `${year}-${month}-01`;
+}
+
+async function getGrandLyonData(siteId) {
+  const { values: siteChannels } = await fetchJson(
     `${GRAND_LYON_CHANNELS_URL}?` +
       new URLSearchParams({ maxfeatures: '-1', start: '1', field: 'site_id', value: String(siteId) }),
   );
-  const bikeChannels = channels.filter((channel) => GRAND_LYON_MOBILITY_TYPES.includes(channel.mobility_type));
+  const bikeChannels = siteChannels.filter((channel) => GRAND_LYON_MOBILITY_TYPES.includes(channel.mobility_type));
   if (bikeChannels.length === 0) {
     throw new Error(`no bike channel for site ${siteId} on data.grandlyon.com`);
   }
 
   const firstYear = Math.min(...bikeChannels.map((channel) => Number((channel.started_at ?? '2015').slice(0, 4))));
   const end = dayjs().startOf('month');
-  const countsByMonth = new Map();
+  const channels = new Map(
+    bikeChannels.map((channel) => [
+      channel.channel_id,
+      { id: channel.channel_id, type: channel.mobility_type, counts: new Map() },
+    ]),
+  );
+  const activeDates = new Set();
   for (let year = firstYear; year <= end.year(); year++) {
     const { values } = await fetchJson(
       `${GRAND_LYON_MEASURES_URL}?` +
@@ -150,13 +192,23 @@ async function getGrandLyonCounts(siteId) {
           start_datetime__lt: year === end.year() ? end.format('YYYY-MM-DD') : `${year + 1}-01-01`,
         }),
     );
-    for (const { start_datetime: startDatetime, count } of values) {
+    for (const { channel_id: channelId, start_datetime: startDatetime, count } of values) {
       const month = `${startDatetime.slice(0, 7)}-01`;
-      countsByMonth.set(month, (countsByMonth.get(month) ?? 0) + (count ?? 0));
+      const { counts } = channels.get(channelId);
+      counts.set(month, (counts.get(month) ?? 0) + (count ?? 0));
+      if (count > 0) {
+        activeDates.add(startDatetime.slice(0, 10));
+      }
     }
   }
 
-  return [...countsByMonth].sort(([a], [b]) => a.localeCompare(b)).map(([month, count]) => ({ month, count }));
+  const activeDays = new Map();
+  for (const date of activeDates) {
+    const month = `${date.slice(0, 7)}-01`;
+    activeDays.set(month, (activeDays.get(month) ?? 0) + 1);
+  }
+
+  return { channels: [...channels.values()], activeDays };
 }
 
 async function fetchJson(url) {
@@ -184,4 +236,59 @@ async function fetchJson(url) {
 function updateFile({ file, counter }) {
   const filePath = path.join('content/compteurs/velo', file);
   fs.writeFileSync(filePath, JSON.stringify(counter, null, 2));
+}
+
+function writeReport(results) {
+  const formatMonth = (month) => dayjs(month).format('MM/YYYY');
+  const lines = ['Mise à jour automatique des compteurs via une github action.'];
+
+  const openIncidents = results.flatMap(({ name, incidents, previousIncidents }) =>
+    incidents
+      .filter((incident) => !incident.to && !incident.ignored)
+      .map((incident) => {
+        const isNew = !previousIncidents.some(
+          (previous) => previous.type === incident.type && previous.from === incident.from,
+        );
+        const details =
+          incident.type === 'partial'
+            ? `capteurs sans donnée depuis ${formatMonth(incident.from)} (${Math.round(incident.share * 100)} % du trafic, flux ${incident.channels.join(', ')})`
+            : `aucune donnée ou mois incomplet depuis ${formatMonth(incident.from)}`;
+        return `- ${name}, ${details}${isNew ? ' (nouveau)' : ''}`;
+      }),
+  );
+  if (openIncidents.length > 0) {
+    lines.push(
+      '',
+      '## Compteurs en panne ou partiels',
+      '',
+      ...openIncidents,
+      '',
+      'Dans le fichier du compteur, `"ignored": true` sur un incident écarte une fausse alerte et un champ `"message"` remplace le texte du bandeau.',
+    );
+  }
+
+  const revisions = results
+    .filter(({ revisedMonths }) => revisedMonths.length > 0)
+    .map(({ name, revisedMonths }) => {
+      const largest = revisedMonths.reduce((a, b) =>
+        Math.abs(b.after / b.before - 1) > Math.abs(a.after / a.before - 1) ? b : a,
+      );
+      const change = Math.round((largest.after / largest.before - 1) * 100);
+      const period =
+        revisedMonths.length === 1
+          ? `${formatMonth(revisedMonths[0].month)} modifié`
+          : `${revisedMonths.length} mois modifiés de ${formatMonth(revisedMonths[0].month)} à ${formatMonth(revisedMonths.at(-1).month)}`;
+      return `- ${name}, ${period} (jusqu'à ${change > 0 ? '+' : ''}${change} %)`;
+    });
+  if (revisions.length > 0) {
+    lines.push('', '## Historique modifié de plus de 5 %', '', ...revisions);
+  }
+
+  const report = `${lines.join('\n')}\n`;
+  console.log(`\n${report}`);
+  for (const file of [process.env.GITHUB_STEP_SUMMARY, process.env.COUNTERS_REPORT_PATH]) {
+    if (file) {
+      fs.appendFileSync(file, report);
+    }
+  }
 }

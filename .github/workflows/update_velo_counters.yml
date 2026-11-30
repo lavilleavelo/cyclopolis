@@ -30,6 +30,8 @@ jobs:
 
       - name: Run Update Counters Script
         run: node .github/scripts/update-velo-counters.js
+        env:
+          COUNTERS_REPORT_PATH: ${{ runner.temp }}/counters-report.md
 
       - name: Generate GitHub App token
         id: app-token
@@ -46,7 +48,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           commit-message: '[Automatique] Mise à jour des compteurs vélo'
           title: 'Compteurs - Mise à jour automatique des compteurs vélo'
-          body: 'Mise à jour automatique des compteurs via une github action.'
+          body-path: ${{ runner.temp }}/counters-report.md
           base: main
           branch: update-counters-${{ github.run_id }}
           delete-branch: true
