@@ -9,6 +9,13 @@
   ],
   "lines": [],
   "cyclopolisId": "cours-lafayette",
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2019-07-01",
+      "to": "2019-07-01"
+    }
+  ],
   "counts": [
     {
       "month": "2019-07-01",

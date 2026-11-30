@@ -11,6 +11,20 @@
     12
   ],
   "cyclopolisId": "cours-gambetta",
+  "incidents": [
+    {
+      "type": "partial",
+      "from": "2024-03-01",
+      "to": "2024-04-01",
+      "channels": [
+        "103062853",
+        "110062853",
+        "353268132",
+        "353268134"
+      ],
+      "share": 0.2
+    }
+  ],
   "counts": [
     {
       "month": "2015-01-01",

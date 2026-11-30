@@ -11,6 +11,17 @@
     8
   ],
   "cyclopolisId": "pont-universite",
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2016-07-01",
+      "to": "2016-07-01"
+    },
+    {
+      "type": "outage",
+      "from": "2026-08-01"
+    }
+  ],
   "counts": [
     {
       "month": "2016-07-01",

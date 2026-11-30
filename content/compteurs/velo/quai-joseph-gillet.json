@@ -9,6 +9,13 @@
   ],
   "lines": [],
   "cyclopolisId": "quai-joseph-gillet",
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2023-05-01",
+      "to": "2023-05-01"
+    }
+  ],
   "counts": [
     {
       "month": "2023-03-01",

@@ -11,6 +11,17 @@
     9
   ],
   "cyclopolisId": "jean-jaures",
+  "incidents": [
+    {
+      "type": "partial",
+      "from": "2023-09-01",
+      "to": "2023-12-01",
+      "channels": [
+        "353264049"
+      ],
+      "share": 0.13
+    }
+  ],
   "counts": [
     {
       "month": "2015-01-01",
