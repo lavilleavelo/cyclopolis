@@ -65,6 +65,7 @@ export type CompteurFeature = {
     line?: number;
     name: string;
     link?: string;
+    incidents?: Collections['compteurs']['incidents'];
     counts: Array<
       | {
           month: string;
@@ -92,7 +93,7 @@ export type CompteurFeature = {
 
 export type MapCounter = Pick<
   Collections['compteurs'],
-  'path' | 'name' | 'coordinates' | 'cyclopolisId' | 'counts' | 'test'
+  'path' | 'name' | 'coordinates' | 'cyclopolisId' | 'counts' | 'test' | 'incidents'
 >;
 export type MapCounters = { velo: MapCounter[]; voiture: MapCounter[] };
 

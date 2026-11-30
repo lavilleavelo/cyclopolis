@@ -80,6 +80,7 @@ const counterFeatures = computed<CompteurFeature[]>(() => {
         isMixed: hasVoiture,
         name: counter.name,
         link: hasVoiture ? `/compteurs/comparaison/${counter.cyclopolisId}` : counter.path,
+        incidents: counter.incidents,
         counts,
       },
       geometry: {

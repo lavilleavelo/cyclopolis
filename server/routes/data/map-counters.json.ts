@@ -1,7 +1,7 @@
 import type { MapCounters } from '~~/types';
 
 export default defineEventHandler(async (event) => {
-  const fields = ['path', 'name', 'coordinates', 'cyclopolisId', 'counts', 'test'] as const;
+  const fields = ['path', 'name', 'coordinates', 'cyclopolisId', 'counts', 'test', 'incidents'] as const;
 
   const [velo, voiture] = await Promise.all([
     queryCollection(event, 'compteurs')
