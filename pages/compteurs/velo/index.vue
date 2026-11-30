@@ -10,6 +10,7 @@
     v-model:show-map="showMap"
     v-model:selected-year="selectedYear"
     v-model:comparison-period="comparisonPeriod"
+    v-model:show-estimates="showEstimates"
     :available-months="availableMonths"
     :available-years="availableYears"
     :counters="counters"
@@ -55,7 +56,9 @@
 <script setup lang="ts">
 import type { ComparisonPeriod, DisplayMode, SortOption } from '~/components/counter/ListLayout.vue';
 import type { CompteurFeature } from '~/types';
+import { includeEstimates } from '~/composables/useCounterIncidents';
 import { isTestSearch, matchesCounterSearch, useCounterSearch } from '~/composables/useCounterSearch';
+import { useEstimateDisplay } from '~/composables/useEstimateDisplay';
 
 const { getCompteursFeatures } = useMap();
 const { getAvailableMonths, getAvailableYears, syncDefaultPeriod, sortCounters } = useCounterUtils();
@@ -66,6 +69,7 @@ const comparisonPeriod = ref<ComparisonPeriod>('monthly');
 const referenceYearOffset = ref<number>(1);
 const showMap = ref<boolean>(true);
 const selectedYear = ref<number>(0);
+const showEstimates = useEstimateDisplay();
 
 const { data: allCounters } = await useAsyncData('velo-counters', () => {
   return queryCollection('compteurs').where('path', 'LIKE', '/compteurs/velo%').all();
@@ -74,6 +78,12 @@ const { data: allCounters } = await useAsyncData('velo-counters', () => {
 const stableCounters = computed(() => (allCounters.value ?? []).filter((counter) => !counter.test));
 const visibleCounters = computed(() =>
   isTestSearch(searchText.value) ? (allCounters.value ?? []) : stableCounters.value,
+);
+
+const listedCounters = computed(() =>
+  visibleCounters.value.map((counter) =>
+    showEstimates.value ? { ...counter, ...includeEstimates(counter.counts, counter.incidents) } : counter,
+  ),
 );
 
 const availableMonths = computed(() => getAvailableMonths(allCounters.value));
@@ -92,7 +102,7 @@ const counters = computed(() => {
   }
 
   const sorted = sortCounters(
-    visibleCounters.value,
+    listedCounters.value,
     sortBy,
     comparisonPeriod,
     selectedMonth,
@@ -104,7 +114,11 @@ const counters = computed(() => {
     .filter((counter) => matchesCounterSearch(counter, searchText.value))
     .map((counter) => ({
       ...counter,
-      counts: counter.counts.map((count) => ({ month: count.month, veloCount: count.count })),
+      counts: counter.counts.map((count) => ({
+        month: count.month,
+        veloCount: count.count,
+        veloEstimated: showEstimates.value ? count.estimated : undefined,
+      })),
     }));
 });
 
