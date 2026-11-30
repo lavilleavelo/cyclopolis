@@ -101,6 +101,10 @@ export default defineNuxtConfig({
 
   tailwindcss: { viewer: false },
 
+  routeRules: {
+    '/editeur': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+  },
+
   nitro: {
     prerender: {
       routes: ['/sitemap.xml', '/data/map-counters.json'],
