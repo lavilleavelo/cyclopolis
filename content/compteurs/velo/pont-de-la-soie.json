@@ -10,6 +10,17 @@
   "lines": [
     5
   ],
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2020-12-01",
+      "to": "2020-12-01"
+    },
+    {
+      "type": "outage",
+      "from": "2025-11-01"
+    }
+  ],
   "counts": [
     {
       "month": "2020-12-01",

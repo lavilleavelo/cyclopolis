@@ -11,6 +11,13 @@
     6
   ],
   "cyclopolisId": "pont-mulatiere",
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2016-07-01",
+      "to": "2016-07-01"
+    }
+  ],
   "counts": [
     {
       "month": "2016-07-01",
@@ -506,7 +513,7 @@
     },
     {
       "month": "2026-10-01",
-      "count": 100233
+      "count": 101587
     }
   ]
 }

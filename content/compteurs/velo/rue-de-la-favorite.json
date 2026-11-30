@@ -11,6 +11,13 @@
     11
   ],
   "cyclopolisId": "rue-de-la-favorite",
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2024-06-01",
+      "to": "2024-06-01"
+    }
+  ],
   "counts": [
     {
       "month": "2024-06-01",

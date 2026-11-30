@@ -9,6 +9,13 @@
   ],
   "lines": [],
   "cyclopolisId": "pont-gallieni",
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2016-07-01",
+      "to": "2016-07-01"
+    }
+  ],
   "counts": [
     {
       "month": "2016-07-01",

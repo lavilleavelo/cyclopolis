@@ -11,6 +11,18 @@
     7
   ],
   "cyclopolisId": "boulevard-canuts",
+  "incidents": [
+    {
+      "type": "partial",
+      "from": "2025-08-01",
+      "to": "2026-06-01",
+      "channels": [
+        "353292130",
+        "353292131"
+      ],
+      "share": 0.66
+    }
+  ],
   "counts": [
     {
       "month": "2015-01-01",

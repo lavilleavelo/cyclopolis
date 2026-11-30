@@ -11,6 +11,25 @@
     12
   ],
   "cyclopolisId": "cours-albert-thomas",
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2015-12-01",
+      "to": "2015-12-01"
+    },
+    {
+      "type": "partial",
+      "from": "2025-07-01",
+      "to": "2026-02-01",
+      "channels": [
+        "353254424",
+        "353254436",
+        "353256147",
+        "353256155"
+      ],
+      "share": 0.37
+    }
+  ],
   "counts": [
     {
       "month": "2015-12-01",

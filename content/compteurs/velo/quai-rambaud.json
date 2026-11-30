@@ -9,6 +9,13 @@
   ],
   "lines": [],
   "cyclopolisId": "quai-rambaud",
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2023-01-01",
+      "to": "2023-01-01"
+    }
+  ],
   "counts": [
     {
       "month": "2023-01-01",

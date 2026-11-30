@@ -9,6 +9,13 @@
   ],
   "lines": [],
   "cyclopolisId": "pont-koenig",
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2016-10-01",
+      "to": "2016-11-01"
+    }
+  ],
   "counts": [
     {
       "month": "2016-10-01",

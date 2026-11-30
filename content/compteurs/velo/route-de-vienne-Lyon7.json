@@ -11,6 +11,13 @@
     7
   ],
   "cyclopolisId": "route-de-vienne-lyon7",
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2025-09-01",
+      "to": "2025-09-01"
+    }
+  ],
   "counts": [
     {
       "month": "2025-09-01",

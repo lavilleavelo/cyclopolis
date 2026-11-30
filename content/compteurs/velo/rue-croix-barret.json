@@ -9,6 +9,13 @@
   ],
   "lines": [],
   "cyclopolisId": "rue-xbarret",
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2021-01-01",
+      "to": "2021-01-01"
+    }
+  ],
   "counts": [
     {
       "month": "2021-01-01",

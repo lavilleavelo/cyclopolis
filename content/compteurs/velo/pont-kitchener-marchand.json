@@ -12,6 +12,23 @@
     11
   ],
   "cyclopolisId": "pont-kitchener",
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2016-07-01",
+      "to": "2016-07-01"
+    },
+    {
+      "type": "partial",
+      "from": "2026-01-01",
+      "to": "2026-01-01",
+      "channels": [
+        "353479512",
+        "353479513"
+      ],
+      "share": 0.13
+    }
+  ],
   "counts": [
     {
       "month": "2016-07-01",

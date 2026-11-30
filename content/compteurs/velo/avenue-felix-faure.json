@@ -10,6 +10,21 @@
   "lines": [
     11
   ],
+  "incidents": [
+    {
+      "type": "partial",
+      "from": "2024-02-01",
+      "channels": [
+        "101050689",
+        "353359482"
+      ],
+      "share": 0.33
+    },
+    {
+      "type": "outage",
+      "from": "2024-11-01"
+    }
+  ],
   "counts": [
     {
       "month": "2020-01-01",

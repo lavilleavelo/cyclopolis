@@ -9,6 +9,13 @@
   ],
   "cyclopolisId": "cours-emile-zola",
   "lines": [],
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2026-08-01",
+      "to": "2026-09-01"
+    }
+  ],
   "counts": [
     {
       "month": "2018-02-01",

@@ -12,6 +12,17 @@
   "lines": [
     7
   ],
+  "incidents": [
+    {
+      "type": "outage",
+      "from": "2026-07-01",
+      "to": "2026-07-01"
+    },
+    {
+      "type": "outage",
+      "from": "2026-09-01"
+    }
+  ],
   "counts": [
     {
       "month": "2026-07-01",
