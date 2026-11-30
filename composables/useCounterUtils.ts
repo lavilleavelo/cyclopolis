@@ -1,5 +1,6 @@
 import { watchEffect, type Ref } from 'vue';
 import type { SortOption, ComparisonPeriod } from '~/components/counter/ListLayout.vue';
+import { isMonthComparisonPartial, isPartialMonth, type CounterIncident } from '~/composables/useCounterIncidents';
 
 /**
  * If the latest count is less than 15% of the same month previous year,
@@ -41,7 +42,15 @@ function aggregateMatchedYears<T extends { month: string }>(
   year: number,
   refYear: number,
   accessor: (entry: T) => number = (entry) => (entry as T & { count: number }).count,
-): { currentTotal: number; currentDays: number; referenceTotal: number; referenceDays: number; matchedMonths: number } {
+  incidents?: CounterIncident[] | null,
+): {
+  currentTotal: number;
+  currentDays: number;
+  referenceTotal: number;
+  referenceDays: number;
+  matchedMonths: number;
+  partialMonths: number;
+} {
   const yearMonths = new Map<number, T>();
   const refMonths = new Map<number, T>();
 
@@ -58,10 +67,16 @@ function aggregateMatchedYears<T extends { month: string }>(
   let referenceTotal = 0;
   let referenceDays = 0;
   let matchedMonths = 0;
+  let partialMonths = 0;
 
   for (const [m, cur] of yearMonths.entries()) {
     const ref = refMonths.get(m);
     if (!ref) {
+      continue;
+    }
+
+    if (isPartialMonth(incidents, cur.month) || isPartialMonth(incidents, ref.month)) {
+      partialMonths++;
       continue;
     }
 
@@ -72,7 +87,7 @@ function aggregateMatchedYears<T extends { month: string }>(
     referenceDays += daysInMonthOf(ref.month);
   }
 
-  return { currentTotal, currentDays, referenceTotal, referenceDays, matchedMonths };
+  return { currentTotal, currentDays, referenceTotal, referenceDays, matchedMonths, partialMonths };
 }
 
 export function useCounterUtils() {
@@ -151,8 +166,9 @@ export function useCounterUtils() {
     year: number,
     yearsAgo: number,
     countAccessor: (entry: T) => number = (entry) => (entry as T & { count: number }).count,
+    incidents?: CounterIncident[] | null,
   ): number | null {
-    const agg = aggregateMatchedYears(counts, year, year - yearsAgo, countAccessor);
+    const agg = aggregateMatchedYears(counts, year, year - yearsAgo, countAccessor, incidents);
     if (agg.matchedMonths === 0) {
       return null;
     }
@@ -205,7 +221,7 @@ export function useCounterUtils() {
     });
   }
 
-  function sortCounters<T extends { counts: C[] }, C extends { month: string }>(
+  function sortCounters<T extends { counts: C[]; incidents?: CounterIncident[] | null }, C extends { month: string }>(
     counters: T[],
     sortBy: Ref<SortOption>,
     comparisonPeriod: Ref<ComparisonPeriod>,
@@ -214,18 +230,31 @@ export function useCounterUtils() {
     referenceYearOffset: Ref<number>,
     countAccessor: (entry: C) => number = (entry) => (entry as C & { count: number }).count,
   ): T[] {
+    const evolutionOf = (counter: T): number => {
+      if (comparisonPeriod.value === 'annual') {
+        return (
+          getEvolutionForYear(
+            counter.counts,
+            selectedYear.value,
+            referenceYearOffset.value,
+            countAccessor,
+            counter.incidents,
+          ) ?? -Infinity
+        );
+      }
+
+      if (isMonthComparisonPartial(counter.incidents, selectedMonth.value, referenceYearOffset.value)) {
+        return -Infinity;
+      }
+
+      return (
+        getEvolutionForMonth(counter.counts, selectedMonth.value, referenceYearOffset.value, countAccessor) ?? -Infinity
+      );
+    };
+
     return [...counters].sort((a, b) => {
       if (sortBy.value === 'evolution') {
-        if (comparisonPeriod.value === 'annual') {
-          return (
-            (getEvolutionForYear(b.counts, selectedYear.value, referenceYearOffset.value, countAccessor) ?? -Infinity) -
-            (getEvolutionForYear(a.counts, selectedYear.value, referenceYearOffset.value, countAccessor) ?? -Infinity)
-          );
-        }
-        return (
-          (getEvolutionForMonth(b.counts, selectedMonth.value, referenceYearOffset.value, countAccessor) ?? -Infinity) -
-          (getEvolutionForMonth(a.counts, selectedMonth.value, referenceYearOffset.value, countAccessor) ?? -Infinity)
-        );
+        return evolutionOf(b) - evolutionOf(a);
       }
       if (comparisonPeriod.value === 'annual') {
         return (
@@ -234,12 +263,14 @@ export function useCounterUtils() {
             selectedYear.value,
             selectedYear.value - referenceYearOffset.value,
             countAccessor,
+            b.incidents,
           ).currentTotal -
           aggregateMatchedYears(
             a.counts,
             selectedYear.value,
             selectedYear.value - referenceYearOffset.value,
             countAccessor,
+            a.incidents,
           ).currentTotal
         );
       }

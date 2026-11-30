@@ -75,7 +75,7 @@
             </span>
           </td>
           <td class="text-center p-1 border-l-2 border-lvv-blue-600">
-            <CounterEvolution :count1="referenceVelo" :count2="currentVelo" />
+            <CounterEvolution :count1="referenceVelo" :count2="currentVelo" :partial="isVeloPartial" />
           </td>
         </tr>
 
@@ -110,6 +110,7 @@
 <script setup lang="ts">
 import type { Collections } from '@nuxt/content';
 import type { ComparisonPeriod, DisplayMode } from '~/components/counter/ListLayout.vue';
+import { isMonthComparisonPartial } from '~/composables/useCounterIncidents';
 
 type Counter = Omit<Collections['compteurs'], 'counts'> & {
   counts: {
@@ -170,6 +171,7 @@ const annualVelo = computed(() => {
     props.selectedYear,
     props.selectedYear - props.referenceYearOffset,
     (c) => c.veloCount ?? 0,
+    props.counter.incidents,
   );
 });
 
@@ -249,6 +251,18 @@ const selectedYearLabel = computed(() => {
 });
 
 const referenceYearLabel = computed(() => selectedYearLabel.value - props.referenceYearOffset);
+
+const isVeloPartial = computed(() => {
+  if (!isTrackingVelo) {
+    return false;
+  }
+
+  if (props.comparisonPeriod === 'annual') {
+    return annualVelo.value?.matchedMonths === 0 && annualVelo.value.partialMonths > 0;
+  }
+
+  return isMonthComparisonPartial(props.counter.incidents, props.selectedMonth, props.referenceYearOffset);
+});
 
 const isSelectedDataAnomalous = computed(() => {
   if (currentVelo.value === undefined && currentVoiture.value === undefined) {

@@ -1,6 +1,18 @@
 <template>
   <div>
-    <div v-if="isMaintenance" class="text-amber-600 flex items-center justify-center gap-1" title="Données partielles">
+    <div
+      v-if="partial"
+      class="text-amber-600 flex items-center justify-center gap-1"
+      title="Une partie des capteurs ne transmettait pas de données sur la période"
+    >
+      <Icon name="mdi:alert-outline" class="text-sm" />
+      <span class="text-xs">partiel</span>
+    </div>
+    <div
+      v-else-if="isMaintenance"
+      class="text-amber-600 flex items-center justify-center gap-1"
+      title="Données partielles"
+    >
       <Icon name="mdi:wrench" class="text-sm" />
       <span class="text-xs">maintenance</span>
     </div>
@@ -24,6 +36,7 @@
 const props = defineProps<{
   count1?: number;
   count2?: number;
+  partial?: boolean;
 }>();
 
 const { isCountInMaintenance, computeEvolution, isStableEvolution } = useCounterUtils();
