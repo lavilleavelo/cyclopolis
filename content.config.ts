@@ -165,6 +165,7 @@ export default defineContentConfig({
               message: z.string().optional(),
               ignored: z.boolean().optional(),
               manual: z.boolean().optional(),
+              estimate: z.enum(['single-sensor', 'takeover', 'off']).optional(),
             }),
           )
           .optional(),
@@ -172,6 +173,7 @@ export default defineContentConfig({
           z.object({
             month: z.string(),
             count: z.number(),
+            estimated: z.number().optional(),
           }),
         ),
       }),

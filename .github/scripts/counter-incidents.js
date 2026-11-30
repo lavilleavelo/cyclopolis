@@ -7,6 +7,10 @@ const REPLACEMENT_MONTHS_AFTER = 2;
 const PARTIAL_STOP_RATIO = 0.5;
 const MAX_MISSING_DAYS = 2;
 const REVISION_THRESHOLD = 0.05;
+const REFERENCE_MONTHS = 12;
+const MIN_REFERENCE_MONTHS = 6;
+const TAKEOVER_MONTHS = 3;
+const TAKEOVER_SHARE_FACTOR = 1.32;
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
 
@@ -192,6 +196,90 @@ function detectLostChannels({ months, totals, channels, outageMonths }) {
   return incidents;
 }
 
+function estimateMissingCounts({ channels, counts, incidents }) {
+  const firstMonth = counts[0]?.month;
+  const lastMonth = counts.at(-1)?.month;
+  const annotated = incidents.map(({ estimate, ...incident }) =>
+    estimate === 'off' ? { ...incident, estimate } : incident,
+  );
+  const activeIncidents = annotated.filter((incident) => !incident.ignored);
+  const monthsOf = (incident) => monthRange(incident.from, incident.to ?? lastMonth);
+  const countOf = (channel, month) => channel.counts.get(month) ?? 0;
+  const totalOf = (group, months) => sum(group.flatMap((channel) => months.map((month) => countOf(channel, month))));
+  const firstCountedMonth = (channel) =>
+    [...channel.counts.keys()].filter((month) => countOf(channel, month) > 0).sort()[0];
+  const estimates = new Map();
+
+  for (const incident of activeIncidents) {
+    if (incident.type !== 'partial' || incident.estimate === 'off' || !incident.channels?.length) {
+      continue;
+    }
+
+    const others = activeIncidents.filter((other) => other !== incident);
+    const otherMonths = new Set(others.flatMap(monthsOf));
+    const outageMonths = new Set(others.filter((other) => other.type === 'outage').flatMap(monthsOf));
+    const reference = monthRange(shiftMonth(incident.from, -REFERENCE_MONTHS), shiftMonth(incident.from, -1)).filter(
+      (month) => month >= firstMonth && !otherMonths.has(month),
+    );
+    if (reference.length < MIN_REFERENCE_MONTHS) {
+      continue;
+    }
+
+    const lostIds = new Set(incident.channels);
+    const lost = channels.filter((channel) => lostIds.has(channel.id));
+    const remaining = channels.filter((channel) => !lostIds.has(channel.id));
+    const candidates = remaining.filter((channel) => reference.every((month) => countOf(channel, month) > 0));
+    const created = remaining.filter(
+      (channel) => firstCountedMonth(channel) >= shiftMonth(incident.from, -REPLACEMENT_MONTHS_BEFORE),
+    );
+    const predictorsOf = (month) => {
+      const lostElsewhere = new Set(
+        others
+          .filter((other) => other.from <= month && month <= (other.to ?? lastMonth))
+          .flatMap((other) => other.channels ?? []),
+      );
+      return candidates.filter((channel) => !lostElsewhere.has(channel.id) && countOf(channel, month) > 0);
+    };
+    const estimable = monthsOf(incident).filter((month) => !outageMonths.has(month) && predictorsOf(month).length > 0);
+    if (estimable.length === 0) {
+      continue;
+    }
+
+    const probe = estimable.slice(0, TAKEOVER_MONTHS);
+    const steady = candidates.filter((channel) => probe.every((month) => predictorsOf(month).includes(channel)));
+    const shareOf = (channel, months) => totalOf([channel], months) / totalOf(steady, months);
+    const hasTakeover = steady.some((channel) => {
+      const change = shareOf(channel, probe) / shareOf(channel, reference);
+      return change > TAKEOVER_SHARE_FACTOR || change < 1 / TAKEOVER_SHARE_FACTOR;
+    });
+    if (hasTakeover) {
+      incident.estimate = 'takeover';
+      continue;
+    }
+
+    if (estimable.some((month) => predictorsOf(month).length === 1)) {
+      incident.estimate = 'single-sensor';
+    }
+
+    for (const month of estimable) {
+      const predictors = predictorsOf(month);
+      const ratio = totalOf(lost, reference) / totalOf(predictors, reference);
+      const counted = totalOf(lost, [month]) + totalOf(created, [month]);
+      const missing = Math.round(totalOf(predictors, [month]) * ratio - counted);
+      if (missing > 0) {
+        estimates.set(month, (estimates.get(month) ?? 0) + missing);
+      }
+    }
+  }
+
+  return {
+    counts: counts.map((count) =>
+      estimates.has(count.month) ? { ...count, estimated: estimates.get(count.month) } : count,
+    ),
+    incidents: annotated,
+  };
+}
+
 function mergeIncidents(existing = [], detected) {
   const manual = existing.filter((incident) => incident.manual);
   const overlapsManual = (incident) =>
@@ -208,6 +296,7 @@ function mergeIncidents(existing = [], detected) {
         ...incident,
         ...(previous?.message ? { message: previous.message } : {}),
         ...(previous?.ignored ? { ignored: true } : {}),
+        ...(previous?.estimate === 'off' ? { estimate: 'off' } : {}),
       };
     });
 
@@ -224,4 +313,4 @@ function findRevisedMonths(previousCounts = [], counts) {
     .map(({ month, count }) => ({ month, before: previous.get(month), after: count }));
 }
 
-module.exports = { analyzeCounter, mergeIncidents, findRevisedMonths };
+module.exports = { analyzeCounter, estimateMissingCounts, mergeIncidents, findRevisedMonths };

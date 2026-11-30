@@ -70,6 +70,7 @@ export type CompteurFeature = {
       | {
           month: string;
           count: number;
+          estimated?: number;
         }
       | {
           month: string;
@@ -112,7 +113,7 @@ export type DangerFeature = {
   };
 };
 
-export type Count = { month: string; count: number };
+export type Count = { month: string; count: number; estimated?: number };
 
 /**
  * type helpers
