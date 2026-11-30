@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white not-prose w-52">
+  <div ref="root" class="bg-white not-prose w-52">
     <div class="py-1 bg-lvv-blue-600 flex flex-col items-center justify-center text-center text-white">
       <div class="font-bold text-base hover:underline">
         <a :href="feature.properties.link">{{ feature.properties.name }}</a>
@@ -7,18 +7,6 @@
       <div>{{ title }}</div>
     </div>
     <div class="divide-y">
-      <div class="py-1 flex items-center justify-around bg-zinc-100">
-        <div class="text-base text-black w-8">
-          <Icon v-if="canGoBack" name="mdi:chevron-left" class="cursor-pointer" @click="navigate(-1)" />
-        </div>
-        <div class="text-base text-black cursor-pointer select-none hover:underline" @click="toggleMode">
-          {{ displayDate }}
-        </div>
-        <div class="text-base text-black w-8">
-          <Icon v-if="canGoForward" name="mdi:chevron-right" class="cursor-pointer" @click="navigate(+1)" />
-        </div>
-      </div>
-
       <div v-if="isComparaison" class="py-1 flex items-center justify-center text-black">
         <div class="text-base font-bold">
           {{ displayValue('velo') }}
@@ -92,16 +80,55 @@
         />
       </div>
 
-      <div v-if="isPartial" class="py-1 bg-amber-50 text-center text-xs text-amber-700">
-        <Icon name="mdi:wrench" class="align-text-bottom text-amber-600" />
+      <div v-if="estimatedPerDay > 0" class="px-2 py-1 text-center text-xs text-gray-600">
+        dont
+        <span class="font-semibold">{{ numberFormatter.format(roundTo25(estimatedPerDay)) }}</span>
+        estimés, car une partie des capteurs est en panne
+      </div>
+
+      <div
+        v-if="isPartial"
+        class="flex items-center justify-center gap-1 bg-amber-50 py-1 text-center text-xs text-amber-700"
+      >
+        <Icon name="mdi:wrench" class="text-amber-600" />
         {{ isComparaison ? 'Données vélo partielles' : 'Données partielles' }}
+      </div>
+
+      <div class="flex items-center bg-zinc-100">
+        <button
+          type="button"
+          class="flex h-8 w-10 flex-shrink-0 items-center justify-center text-base text-black hover:bg-zinc-200 disabled:invisible"
+          :disabled="!canGoBack"
+          title="Précédent (flèche gauche du clavier)"
+          aria-label="Précédent"
+          @click="navigate(-1)"
+        >
+          <Icon name="mdi:chevron-left" />
+        </button>
+        <div
+          class="flex-1 text-center text-base text-black cursor-pointer select-none hover:underline"
+          @click="toggleMode"
+        >
+          {{ displayDate }}
+        </div>
+        <button
+          type="button"
+          class="flex h-8 w-10 flex-shrink-0 items-center justify-center text-base text-black hover:bg-zinc-200 disabled:invisible"
+          :disabled="!canGoForward"
+          title="Suivant (flèche droite du clavier)"
+          aria-label="Suivant"
+          @click="navigate(+1)"
+        >
+          <Icon name="mdi:chevron-right" />
+        </button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { hasPartialMonth } from '~/composables/useCounterIncidents';
+import { isPartialMonth } from '~/composables/useCounterIncidents';
+import { useEstimateDisplay } from '~/composables/useEstimateDisplay';
 import type { CompteurFeature } from '~/types';
 
 const { feature } = defineProps<{
@@ -109,6 +136,8 @@ const { feature } = defineProps<{
 }>();
 
 const counts = feature.properties.counts;
+const showEstimates = useEstimateDisplay();
+const root = ref<HTMLElement | null>(null);
 
 const title = computed(() =>
   feature.properties.type === 'compteur-comparaison'
@@ -165,12 +194,43 @@ function navigate(offset: number) {
   }
 }
 
-const isPartial = computed(() => {
-  const months = mode.value === 'monthly' ? [counts[monthIndex.value]] : (years.value[yearIndex.value]?.months ?? []);
-  return hasPartialMonth(
-    feature.properties.incidents,
-    months.flatMap((entry) => (entry ? [entry.month] : [])),
-  );
+const selectedEntries = computed(() => {
+  const entries = mode.value === 'monthly' ? [counts[monthIndex.value]] : (years.value[yearIndex.value]?.months ?? []);
+  return entries.flatMap((entry) => (entry ? [entry] : []));
+});
+
+function onKeydown(event: KeyboardEvent) {
+  if (!root.value?.isConnected) {
+    window.removeEventListener('keydown', onKeydown, true);
+    return;
+  }
+
+  const target = event.target instanceof Element ? event.target : null;
+  if (event.altKey || event.ctrlKey || event.metaKey || target?.closest('input, textarea, select, [contenteditable]')) {
+    return;
+  }
+
+  const offset = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+  if (offset !== 0) {
+    event.preventDefault();
+    event.stopPropagation();
+    navigate(offset);
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown, true));
+onUnmounted(() => window.removeEventListener('keydown', onKeydown, true));
+
+const isPartial = computed(() =>
+  selectedEntries.value.some(
+    (entry) => getEstimatedValue(entry) === 0 && isPartialMonth(feature.properties.incidents, entry.month),
+  ),
+);
+
+const estimatedPerDay = computed(() => {
+  const estimated = selectedEntries.value.reduce((total, entry) => total + getEstimatedValue(entry), 0);
+  const days = selectedEntries.value.reduce((total, entry) => total + daysInMonthOf(entry.month), 0);
+  return days > 0 ? estimated / days : 0;
 });
 
 const displayDate = computed(() => {
@@ -188,6 +248,15 @@ function roundTo25(value: number): number {
 const numberFormatter = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 
 type CountEntry = (typeof counts)[0];
+
+function getEstimatedValue(entry: CountEntry): number {
+  return showEstimates.value && 'estimated' in entry ? (entry.estimated ?? 0) : 0;
+}
+
+function daysInMonthOf(month: string): number {
+  const date = new Date(month);
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+}
 
 function getCountValue(entry: CountEntry, field: 'count' | 'veloCount' | 'voitureCount'): number {
   if (field === 'count' && 'count' in entry) return entry.count;
@@ -225,7 +294,8 @@ function displayValue(kind: 'single' | 'velo' | 'voiture'): string {
     const year = years.value[yearIndex.value];
     avg = year ? getAnnualDailyAvg(year, field) : 0;
   }
-  return numberFormatter.format(roundTo25(avg));
+  const estimated = kind === 'single' ? estimatedPerDay.value : 0;
+  return `${estimated > 0 ? '≈\u00a0' : ''}${numberFormatter.format(roundTo25(avg + estimated))}`;
 }
 
 // voir https://github.com/lavilleavelo/cyclopolis/issues/321#issuecomment-2660976154 pour la définition des records
