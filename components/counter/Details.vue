@@ -159,6 +159,7 @@
 <script setup lang="ts">
 import type { CounterRef } from '~/composables/useCounterDetailedStats';
 import { buildCounterStats } from '~/composables/useCounterStats';
+import { useEstimateDisplay } from '~/composables/useEstimateDisplay';
 import { provideChartSource } from '~/composables/useChartCredits';
 import { provideTestCounter } from '~/composables/useTestCounter';
 import type { Count } from '~/types';
@@ -245,9 +246,15 @@ const { data: matchingCounter } = await useAsyncData(
 
 const loading = computed(() => loadingSingle.value || loadingVelo.value || loadingVoiture.value);
 
+const showEstimates = useEstimateDisplay();
 const counterStats = computed(() =>
   counter.value
-    ? buildCounterStats(counter.value.counts, isVelo.value ? 'vélos' : 'voitures', counter.value.incidents)
+    ? buildCounterStats(
+        counter.value.counts,
+        isVelo.value ? 'vélos' : 'voitures',
+        counter.value.incidents,
+        showEstimates.value,
+      )
     : null,
 );
 
