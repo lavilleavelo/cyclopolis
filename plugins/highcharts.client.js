@@ -1,4 +1,5 @@
 import { defineAsyncComponent, defineComponent, h, inject, toValue } from 'vue';
+import ChartExpandable from '~/components/chart/Expandable.vue';
 import CounterTestBanner from '~/components/counter/TestBanner.vue';
 import { TEST_COUNTER_KEY } from '~/composables/useTestCounter';
 
@@ -19,12 +20,12 @@ export default defineNuxtPlugin((nuxtApp) => {
         setup(_, { attrs }) {
           const isTest = inject(TEST_COUNTER_KEY, false);
           return () => {
-            if (!toValue(isTest)) {
-              return h(Chart, attrs);
-            }
-
             const { class: className, style, ...chartAttrs } = attrs;
-            return h('div', { class: className, style }, [h(Chart, chartAttrs), h(CounterTestBanner)]);
+            return h(
+              ChartExpandable,
+              { class: className, style, chart: Chart, chartAttrs },
+              toValue(isTest) ? () => h(CounterTestBanner) : undefined,
+            );
           };
         },
       });
