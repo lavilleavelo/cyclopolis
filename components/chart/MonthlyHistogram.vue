@@ -6,13 +6,19 @@
     <ClientOnly>
       <highcharts :options="chartOptions" />
     </ClientOnly>
-    <ChartPartialDataLegend v-if="hasPartialData" />
+    <ChartPartialDataLegend
+      v-if="columns.hasPartialData || columns.hasEstimate || columns.hasHiddenEstimate"
+      :partial="columns.hasPartialData"
+      :estimated="columns.hasEstimate || columns.hasHiddenEstimate"
+      :dense="columns.dense"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useChartDisplayMode } from '~/composables/useChartDisplayMode';
-import { isPartialMonth, partialColumnStyle } from '~/composables/useCounterIncidents';
+import { dailyBar, estimateTooltip, stackEstimateColumns, summarizeCounts } from '~/composables/useCounterIncidents';
+import { useEstimateDisplay } from '~/composables/useEstimateDisplay';
 import type { Count } from '~/types';
 
 const props = defineProps({
@@ -23,26 +29,29 @@ const props = defineProps({
 });
 
 const mode = useChartDisplayMode();
+const showEstimates = useEstimateDisplay();
 
 const counts: Count[] = props.data.counts;
-const hasPartialData = counts.some((c) => isPartialMonth(props.data.incidents, c.month));
+const sorted = counts.slice().sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
 
 function daysInMonthOf(monthIso: string): number {
   const d = new Date(monthIso);
   return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
 }
 
-const chartOptions = computed(() => {
-  const sorted = counts.slice().sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
-  const isDaily = mode.value === 'daily';
-  const values = sorted.map((c) => {
-    if (isDaily) {
-      return Math.round(c.count / daysInMonthOf(c.month));
-    }
-    return c.count;
-  });
+const bars = computed(() =>
+  sorted.map((c) => {
+    const bar = summarizeCounts(props.data.incidents, [c], showEstimates.value);
+    return mode.value === 'daily' ? dailyBar(bar, daysInMonthOf(c.month)) : bar;
+  }),
+);
+const columns = computed(() =>
+  stackEstimateColumns(bars.value, { color: props.color, maxColor: props.maxColor, labels: false }),
+);
 
-  const max = Math.max(...values, 0);
+const chartOptions = computed(() => {
+  const isDaily = mode.value === 'daily';
+  const { hasEstimate, stacking, measured, estimated } = columns.value;
   const yLabel = isDaily ? 'Passages / jour' : 'Passages';
   const tooltipSuffix = isDaily ? 'passages/jour' : 'passages';
 
@@ -62,20 +71,18 @@ const chartOptions = computed(() => {
         const iso = sorted[this.point.index]?.month;
         const fullLabel = iso ? new Date(iso).toLocaleString('fr-FR', { month: 'long', year: 'numeric' }) : this.x;
         const headerLabel = fullLabel.charAt(0).toUpperCase() + fullLabel.slice(1);
+        const bar = bars.value[this.point.index];
+        if (bar && bar.estimated > 0) {
+          return estimateTooltip({ title: headerLabel, bar, unit: tooltipSuffix });
+        }
+
         return `<b>${headerLabel}</b><br/>${this.y.toLocaleString('fr-FR')} ${tooltipSuffix}`;
       },
     },
-    plotOptions: { column: { pointPadding: 0.05, borderWidth: 0 } },
+    plotOptions: { column: { pointPadding: 0.05, borderWidth: 0, stacking } },
     series: [
-      {
-        type: 'column',
-        name: yLabel,
-        data: values.map((y, index) => {
-          const color = y === max && y > 0 ? props.maxColor : props.color;
-          const isPartial = isPartialMonth(props.data.incidents, sorted[index]!.month);
-          return { y, color, ...(isPartial ? partialColumnStyle(color) : {}) };
-        }),
-      },
+      ...(hasEstimate ? [{ id: 'estimated', type: 'column', name: 'Estimation', data: estimated }] : []),
+      { id: 'measured', type: 'column', name: yLabel, data: measured },
     ],
     responsive: {
       rules: [

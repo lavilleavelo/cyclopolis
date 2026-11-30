@@ -62,18 +62,29 @@
         <highcharts :options="multiYearChartOptions" class="mt-4" />
       </ClientOnly>
     </template>
-    <ChartPartialDataLegend v-if="hasPartialData" :variant="activeMode === 'single' ? 'column' : 'line'" />
+    <ChartPartialDataLegend
+      v-if="legend.hasPartialData || legend.hasEstimate"
+      :variant="activeMode === 'single' ? 'column' : 'line'"
+      :partial="legend.hasPartialData"
+      :estimated="legend.hasEstimate"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useChartDisplayMode } from '~/composables/useChartDisplayMode';
 import {
-  isPartialMonth,
-  partialColumnStyle,
+  dailyBar,
+  estimatedMarkerStyle,
+  estimateTooltipFormatter,
+  isUnestimatedMonth,
   partialLineZones,
   partialMarkerStyle,
+  stackEstimateColumns,
+  summarizeCounts,
+  type CountBar,
 } from '~/composables/useCounterIncidents';
+import { useEstimateDisplay } from '~/composables/useEstimateDisplay';
 import { integerQueryParam, useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 import type { Count } from '~/types';
 
@@ -84,18 +95,16 @@ const props = defineProps({
 });
 
 const displayMode = useChartDisplayMode();
+const showEstimates = useEstimateDisplay();
 
 function daysInMonthOf(monthIso: string): number {
   const d = new Date(monthIso);
   return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
 }
 
-function valueFor(c: Count): number {
-  if (displayMode.value === 'daily') {
-    return Math.round(c.count / daysInMonthOf(c.month));
-  }
-
-  return c.count;
+function barFor(c: Count): CountBar {
+  const bar = summarizeCounts(props.data.incidents, [c], showEstimates.value);
+  return displayMode.value === 'daily' ? dailyBar(bar, daysInMonthOf(c.month)) : bar;
 }
 
 const months = [
@@ -116,7 +125,8 @@ const months = [
 const monthLabels = months.map((m) => m.name);
 
 const counts: Count[] = props.data.counts;
-const isPartial = (count: Count) => isPartialMonth(props.data.incidents, count.month);
+const isPartial = (count: Count) => isUnestimatedMonth(props.data.incidents, count, showEstimates.value);
+const carriesEstimate = (count: Count) => (count.estimated ?? 0) > 0;
 const allYears = [...new Set(counts.map((item: Count) => new Date(item.month).getFullYear()))].sort();
 const hasMonthComparison = new Set(counts.map((item: Count) => new Date(item.month).getMonth())).size < counts.length;
 
@@ -156,19 +166,25 @@ const singleMonthYears = computed(() => {
   );
 });
 
-const hasPartialData = computed(() => {
-  if (activeMode.value === 'single') {
-    return singleMonthCounts.value.some(isPartial);
-  }
-
+const legend = computed(() => {
   const displayYears = allYears.slice(-selectedYearCount.value);
-  return counts.some((count: Count) => displayYears.includes(new Date(count.month).getFullYear()) && isPartial(count));
+  const displayed =
+    activeMode.value === 'single'
+      ? singleMonthCounts.value
+      : counts.filter((count: Count) => displayYears.includes(new Date(count.month).getFullYear()));
+
+  return { hasPartialData: displayed.some(isPartial), hasEstimate: displayed.some(carriesEstimate) };
 });
 
 const singleMonthChartOptions = computed(() => {
   const isDaily = displayMode.value === 'daily';
-  const values = singleMonthCounts.value.map((count: Count) => valueFor(count));
-  const max = Math.max(...values);
+  const unit = isDaily ? 'passages/jour' : 'passages';
+  const bars = singleMonthCounts.value.map(barFor);
+  const { hasEstimate, stacking, measured, estimated } = stackEstimateColumns(bars, {
+    color: '#152B68',
+    maxColor: '#C84271',
+    labels: true,
+  });
 
   return {
     chart: { type: 'column' },
@@ -177,22 +193,19 @@ const singleMonthChartOptions = computed(() => {
     legend: { enabled: false },
     xAxis: { categories: singleMonthYears.value },
     yAxis: { min: 0, title: { text: isDaily ? 'Passages / jour' : 'Fréquentation' } },
-    tooltip: { valueSuffix: isDaily ? ' passages/jour' : ' passages' },
+    tooltip: {
+      valueSuffix: ` ${unit}`,
+      ...(hasEstimate ? { formatter: estimateTooltipFormatter(bars, singleMonthYears.value, unit) } : {}),
+    },
     plotOptions: {
-      column: { pointPadding: 0.2, borderWidth: 0 },
+      column: { pointPadding: 0.2, borderWidth: 0, stacking },
       series: {
         dataLabels: { enabled: true },
       },
     },
     series: [
-      {
-        name: isDaily ? 'passages/jour' : 'fréquentation',
-        data: values.map((y: number, index: number) => {
-          const color = y === max ? '#C84271' : '#152B68';
-          const partialStyle = isPartial(singleMonthCounts.value[index]!) ? partialColumnStyle(color) : {};
-          return { y, color, dataLabels: { color }, ...partialStyle };
-        }),
-      },
+      ...(hasEstimate ? [{ id: 'estimated', name: 'estimation', data: estimated }] : []),
+      { id: 'measured', name: isDaily ? 'passages/jour' : 'fréquentation', data: measured },
     ],
   };
 });
@@ -212,6 +225,9 @@ const yearColors = [
   '#9CA3AF',
 ];
 
+const ESTIMATE_POINT_FORMAT =
+  '<span style="color:{point.color}">\u25CF</span> {series.name}: <b>{point.y}</b>{point.custom.note}<br/>';
+
 const multiYearChartOptions = computed(() => {
   const displayYears = allYears.slice(-selectedYearCount.value);
 
@@ -219,6 +235,7 @@ const multiYearChartOptions = computed(() => {
     .slice()
     .reverse()
     .map((year, index) => {
+      const color = yearColors[index % yearColors.length]!;
       const yearCounts = counts.filter((item: Count) => new Date(item.month).getFullYear() === year);
       const monthCounts = monthLabels.map((_, monthIndex) =>
         yearCounts.find((item: Count) => new Date(item.month).getMonth() === monthIndex),
@@ -229,13 +246,19 @@ const multiYearChartOptions = computed(() => {
           return null;
         }
 
-        return isPartial(found) ? { y: valueFor(found), ...partialMarkerStyle() } : valueFor(found);
+        const bar = barFor(found);
+        if (bar.estimated > 0) {
+          const note = ` (dont ${bar.estimated.toLocaleString('fr-FR')} estimés)`;
+          return { y: bar.measured + bar.estimated, custom: { note }, ...estimatedMarkerStyle(color) };
+        }
+
+        return bar.partial ? { y: bar.measured, ...partialMarkerStyle() } : bar.measured;
       });
 
       return {
         name: String(year),
         data,
-        color: yearColors[index % yearColors.length],
+        color,
         ...partialLineZones(monthCounts.map((found) => found !== undefined && isPartial(found))),
         lineWidth: index === 0 ? 3 : 2,
         marker: { radius: index === 0 ? 4 : 3 },
@@ -263,6 +286,7 @@ const multiYearChartOptions = computed(() => {
       shared: true,
       crosshairs: true,
       valueSuffix: isDaily ? ' passages/jour' : ' passages',
+      ...(legend.value.hasEstimate && showEstimates.value ? { pointFormat: ESTIMATE_POINT_FORMAT } : {}),
     },
     plotOptions: {
       line: { connectNulls: false },
