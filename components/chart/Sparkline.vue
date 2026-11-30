@@ -7,23 +7,34 @@
     :aria-label="ariaLabel"
     class="overflow-visible"
   >
-    <polyline
-      v-if="points.length > 1"
-      :points="polylinePoints"
+    <path
+      v-if="segments.bridged"
+      :d="segments.bridged"
+      fill="none"
+      :stroke="color"
+      stroke-width="1"
+      stroke-dasharray="2 2"
+      opacity="0.7"
+    />
+    <path
+      v-if="segments.solid"
+      :d="segments.solid"
       fill="none"
       :stroke="color"
       stroke-width="1.5"
       stroke-linejoin="round"
       stroke-linecap="round"
     />
-    <circle v-if="points.length > 0" :cx="lastX" :cy="lastY" r="2" :fill="color" />
+    <circle v-if="lastPoint" :cx="lastPoint.x" :cy="lastPoint.y" r="2" :fill="color" />
   </svg>
 </template>
 
 <script setup lang="ts">
+const PADDING_Y = 2;
+
 const props = withDefaults(
   defineProps<{
-    values: number[];
+    values: (number | null)[];
     width?: number;
     height?: number;
     color?: string;
@@ -32,52 +43,41 @@ const props = withDefaults(
   { width: 80, height: 24, color: '#C84271', ariaLabel: 'Tendance' },
 );
 
-const points = computed(() => props.values.filter((v) => Number.isFinite(v)));
-
-const polylinePoints = computed(() => {
-  const vals = points.value;
-  if (vals.length < 2) {
-    return '';
+const points = computed(() => {
+  const defined = props.values.filter((value): value is number => value !== null && Number.isFinite(value));
+  if (defined.length === 0) {
+    return [];
   }
 
-  const min = Math.min(...vals);
-  const max = Math.max(...vals);
-  const range = max - min || 1;
-  const stepX = props.width / (vals.length - 1);
-  const padY = 2;
-  const usableH = props.height - padY * 2;
+  const min = Math.min(...defined);
+  const range = Math.max(...defined) - min || 1;
+  const stepX = props.width / Math.max(props.values.length - 1, 1);
+  const usableHeight = props.height - PADDING_Y * 2;
 
-  return vals
-    .map((v, i) => {
-      const x = i * stepX;
-      const y = padY + (1 - (v - min) / range) * usableH;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
+  return props.values.map((value, index) =>
+    value === null || !Number.isFinite(value)
+      ? null
+      : { x: index * stepX, y: PADDING_Y + (1 - (value - min) / range) * usableHeight },
+  );
 });
 
-const lastX = computed(() => {
-  const vals = points.value;
-  if (vals.length === 0) {
-    return 0;
-  }
+const segments = computed(() => {
+  const solid: string[] = [];
+  const bridged: string[] = [];
+  let previous: { x: number; y: number; index: number } | null = null;
+  points.value.forEach((point, index) => {
+    if (!point) {
+      return;
+    }
 
-  return (vals.length - 1) * (props.width / Math.max(vals.length - 1, 1));
+    if (previous) {
+      const line = `M${previous.x.toFixed(1)},${previous.y.toFixed(1)} L${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+      (index - previous.index === 1 ? solid : bridged).push(line);
+    }
+    previous = { ...point, index };
+  });
+  return { solid: solid.join(' '), bridged: bridged.join(' ') };
 });
 
-const lastY = computed(() => {
-  const vals = points.value;
-  if (vals.length === 0) {
-    return 0;
-  }
-
-  const min = Math.min(...vals);
-  const max = Math.max(...vals);
-  const range = max - min || 1;
-  const padY = 2;
-  const usableH = props.height - padY * 2;
-  const last = vals[vals.length - 1];
-
-  return padY + (1 - (last - min) / range) * usableH;
-});
+const lastPoint = computed(() => points.value.findLast((point) => point !== null) ?? null);
 </script>
