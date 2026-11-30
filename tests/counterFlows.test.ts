@@ -1,6 +1,11 @@
 import { assert, describe, it } from 'vitest';
 
-import { buildFlowHistory, findRevisedFlowMonths, serializeFlowHistory } from '../.github/scripts/counter-flows.js';
+import {
+  buildFlowHistory,
+  findRevisedFlowMonths,
+  formatFlowRevisions,
+  serializeFlowHistory,
+} from '../.github/scripts/counter-flows.js';
 
 function channel(id: string, type: string, counts: Record<string, number>) {
   return { id, type, counts: new Map(Object.entries(counts)) };
@@ -227,6 +232,50 @@ describe('counter flows', () => {
 
       assert.equal(revision.flow.name, 'Tunnel Est vers Ouest');
       assert.equal(revision.months.length, 3);
+    });
+  });
+
+  describe('formatFlowRevisions', () => {
+    it('should group the revised flows under their counter', () => {
+      const lines = formatFlowRevisions([
+        {
+          name: 'Tunnel de la Croix-Rousse',
+          flowRevisions: [
+            {
+              flow: { id: '101', type: 'BIKE', direction: 'IN', name: 'Tunnel Est vers Ouest' },
+              months: [
+                { month: '2025-02-01', before: 60000, after: null },
+                { month: '2025-03-01', before: 70500, after: null },
+                { month: '2025-04-01', before: 1000, after: 800 },
+              ],
+            },
+            {
+              flow: { id: '102', type: 'BIKE', direction: 'OUT' },
+              months: [
+                { month: '2025-02-01', before: 1000, after: 1100 },
+                { month: '2025-05-01', before: 1000, after: 1500 },
+              ],
+            },
+          ],
+        },
+        { name: 'Quai Claude Bernard', flowRevisions: [] },
+        {
+          name: 'Pont Morand',
+          flowRevisions: [{ flow: { id: '103' }, months: [{ month: '2025-06-01', before: 500, after: 0 }] }],
+        },
+      ]);
+
+      assert.deepEqual(lines, [
+        '- Tunnel de la Croix-Rousse',
+        "  - flux 101 (Tunnel Est vers Ouest), 2 mois supprimés de 02/2025 à 03/2025 (130\u00a0500 passages en moins), 04/2025 modifié (jusqu'à -20 %)",
+        "  - flux 102 (OUT), 2 mois modifiés de 02/2025 à 05/2025 (jusqu'à +50 %)",
+        '- Pont Morand',
+        '  - flux 103, 06/2025 supprimé (500 passages en moins)',
+      ]);
+    });
+
+    it('should return no line when no flow was revised', () => {
+      assert.deepEqual(formatFlowRevisions([{ name: 'Pont Morand', flowRevisions: [] }, { name: 'Sans flux' }]), []);
     });
   });
 });

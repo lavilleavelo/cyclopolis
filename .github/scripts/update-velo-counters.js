@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const dayjs = require('dayjs');
 const { analyzeCounter, mergeIncidents, findRevisedMonths } = require('./counter-incidents');
-const { updateFlowHistory } = require('./counter-flows');
+const { FLOWS_DIRECTORY, updateFlowHistory, formatFlowRevisions } = require('./counter-flows');
 dayjs().format();
 
 const CONCURRENCY = 4;
@@ -305,6 +305,18 @@ function writeReport(results) {
     });
   if (revisions.length > 0) {
     lines.push('', '## Historique modifié de plus de 5 %', '', ...revisions);
+  }
+
+  const flowRevisions = formatFlowRevisions(results);
+  if (flowRevisions.length > 0) {
+    lines.push(
+      '',
+      '## Historique par flux modifié de plus de 5 % ou supprimé',
+      '',
+      ...flowRevisions,
+      '',
+      `Le détail mois par mois de chaque flux est dans \`${FLOWS_DIRECTORY}\`.`,
+    );
   }
 
   const report = `${lines.join('\n')}\n`;
