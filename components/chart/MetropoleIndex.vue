@@ -199,6 +199,10 @@
                     <ClientOnly>
                       <highcharts :options="monthlyChartFor(row)" />
                     </ClientOnly>
+                    <ChartPartialDataLegend
+                      v-if="row.monthly.some((month) => month.partial)"
+                      label="Mois écartés de l'indice"
+                    />
                   </td>
                 </tr>
               </template>
@@ -220,6 +224,7 @@
 
 <script setup lang="ts">
 import type { Collections } from '@nuxt/content';
+import { partialColumnStyle } from '~/composables/useCounterIncidents';
 
 const props = withDefaults(
   defineProps<{
@@ -246,7 +251,7 @@ function toggleExpanded(name: string) {
   expandedRow.value = expandedRow.value === name ? null : name;
 }
 
-function monthlyChartFor(row: { name: string; monthly: { month: string; count: number }[] }) {
+function monthlyChartFor(row: { name: string; monthly: { month: string; count: number; partial: boolean }[] }) {
   const data = row.monthly.slice().sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
 
   return {
@@ -267,7 +272,7 @@ function monthlyChartFor(row: { name: string; monthly: { month: string; count: n
         type: 'column',
         name: row.name,
         color: kindColor.value,
-        data: data.map((d) => d.count),
+        data: data.map((d) => (d.partial ? { y: d.count, ...partialColumnStyle(kindColor.value) } : d.count)),
       },
     ],
   };
