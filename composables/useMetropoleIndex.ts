@@ -34,7 +34,7 @@ export type PerCounterRow = {
   perYear: (CounterPerYearDetail | null)[];
   yearlyTotals: number[];
   totalGrowth: number | null;
-  monthly: { month: string; count: number }[];
+  monthly: { month: string; count: number; partial: boolean }[];
 };
 
 function parseYear(monthStr: string): number {
@@ -322,7 +322,7 @@ export function useMetropoleIndex() {
           const y = parseYear(c.month);
           return y >= REFERENCE_YEAR && y <= lastYear;
         })
-        .map((c) => ({ month: c.month, count: c.count }));
+        .map((c) => ({ month: c.month, count: c.count, partial: isPartialMonth(counter.incidents, c.month) }));
 
       return {
         name: counter.name,
