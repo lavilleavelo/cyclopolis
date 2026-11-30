@@ -1,0 +1,15 @@
+{
+  "idPdc": 300069605,
+  "flows": [
+    { "id": "353753782", "type": "BIKE", "direction": "IN", "name": "Champagne_Lanessan_Juttet_Vélos NvS" },
+    { "id": "353753783", "type": "BIKE", "direction": "OUT", "name": "Champagne_Lanessan_Juttet_Vélos SvN" },
+    { "id": "353753785", "type": "E-SCOOTER", "direction": "IN", "name": "Champagne_Lanessan_Juttet_Trottinettes NvS" },
+    { "id": "353753788", "type": "E-SCOOTER", "direction": "OUT", "name": "Champagne_Lanessan_Juttet_Trottinettes SvN" }
+  ],
+  "months": {
+    "2026-07-01": { "353753782": 1714, "353753783": 1466, "353753785": 447, "353753788": 397 },
+    "2026-08-01": { "353753782": 4492, "353753783": 3737, "353753785": 1256, "353753788": 1140 },
+    "2026-09-01": { "353753782": 7758, "353753783": 6468, "353753785": 1619, "353753788": 1490 },
+    "2026-10-01": { "353753782": 6427, "353753783": 5610, "353753785": 1314, "353753788": 1168 }
+  }
+}
