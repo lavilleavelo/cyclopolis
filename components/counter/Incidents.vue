@@ -1,11 +1,7 @@
 <template>
   <template v-if="rows.length > 0">
     <ProseH3 id="pannes">Pannes et données partielles</ProseH3>
-    <p>
-      Sur les périodes ci-dessous, le compteur n'a pas tout compté et ses chiffres sont trop bas. Les mois concernés
-      sont hachurés en orange dans les graphiques. Comme ils fausseraient les comparaisons, le site ne calcule pas
-      d'évolution d'une année sur l'autre à partir de ces mois.
-    </p>
+    <p>Voici les périodes où le compteur n'a pas tout compté.</p>
 
     <div
       v-for="row in ongoing"
@@ -14,10 +10,14 @@
     >
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Icon name="mdi:wrench" class="text-amber-600" />
-        <span class="font-semibold text-amber-900">{{ row.title }}</span>
+        <span class="font-semibold text-amber-900">{{ row.period }}</span>
         <span class="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-medium text-amber-900">en cours</span>
+        <span class="text-sm text-amber-900">{{ row.duration }} mois</span>
       </div>
-      <p class="mt-1 text-sm text-amber-900">{{ row.period }} ({{ row.duration }} mois). {{ row.details }}</p>
+      <p class="mt-1 text-sm text-amber-900">
+        <span class="font-medium">{{ row.title }}.</span>
+        {{ row.details }} {{ row.estimate }}
+      </p>
     </div>
     <p v-if="ongoing.length === 0" class="text-sm">Aucune panne en cours.</p>
 
@@ -41,13 +41,35 @@
               <td class="py-2 pr-3 text-right whitespace-nowrap">{{ row.duration }} mois</td>
               <td class="py-2 min-w-[12rem]">
                 <div class="font-medium text-gray-900">{{ row.title }}</div>
-                <div class="text-xs text-gray-500">{{ row.details }}</div>
+                <div class="text-xs text-gray-500">{{ row.details }} {{ row.estimate }}</div>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
     </details>
+
+    <template v-if="hasEstimate">
+      <ProseH4 id="estimation-des-passages">Comment nous estimons les passages manquants</ProseH4>
+      <p>
+        Quand certains capteurs s'arrêtent et que d'autres comptent encore, nous estimons les passages manquants à
+        partir de l'année qui précède la panne. Si les capteurs aujourd'hui arrêtés y comptaient 120 vélos quand les
+        autres en comptaient 100, nous ajoutons 120 vélos estimés chaque fois que les autres en comptent 100. Dans les
+        graphiques, ces passages estimés sont en clair au-dessus des passages mesurés.
+      </p>
+      <p>
+        Sur des périodes sans panne, où l'on peut vérifier, l'estimation s'écarte en général de 2 à 3&nbsp;% du vrai
+        total. Après un an de panne, elle devient approximative.
+      </p>
+      <p>
+        Si tout le compteur est à l'arrêt, ou si des jours manquent, nous n'estimons rien. Le mois est hachuré en orange
+        et ne sert pas aux comparaisons d'une année sur l'autre.
+      </p>
+    </template>
+    <p v-else>
+      Sur ces périodes, les chiffres du compteur sont trop bas. Les mois concernés sont hachurés en orange dans les
+      graphiques et ne servent pas aux comparaisons d'une année sur l'autre.
+    </p>
   </template>
 </template>
 
@@ -86,6 +108,37 @@ function describeLostSensors(incident: CounterIncident) {
   };
 }
 
+function describeEstimate(incident: CounterIncident, months: Count[]) {
+  if (incident.estimate === 'takeover') {
+    return "Nous n'estimons rien pour cette panne. Les capteurs restants se sont mis à compter bien plus au même moment, ce qui fausserait le calcul.";
+  }
+
+  const estimatedMonths = months.filter((count) => (count.estimated ?? 0) > 0);
+  const first = estimatedMonths[0]?.month;
+  const last = estimatedMonths.at(-1)?.month;
+  if (!first || !last) {
+    return '';
+  }
+
+  const estimated = estimatedMonths.reduce((total, count) => total + (count.estimated ?? 0), 0);
+  const period =
+    first === last
+      ? `en ${formatIncidentMonth(first)}`
+      : `entre ${formatIncidentMonth(first)} et ${formatIncidentMonth(last)}`;
+  const skipped = months.filter((count) => first <= count.month && count.month <= last).length - estimatedMonths.length;
+  const exclusion = skipped > 0 ? `, hors ${skipped} mois sans estimation` : '';
+
+  return [
+    `Nous estimons qu'il manque ${estimated.toLocaleString('fr-FR')} passages ${period}${exclusion}.`,
+    ...(incident.estimate === 'single-sensor'
+      ? ["Ce calcul s'appuie sur un seul capteur, il est donc moins sûr."]
+      : []),
+    ...(months.length > 12 ? ["Après plus d'un an de panne, ce chiffre est approximatif."] : []),
+  ].join(' ');
+}
+
+const hasEstimate = computed(() => props.counts.some((count) => (count.estimated ?? 0) > 0));
+
 const rows = computed(() => {
   const lastMonth = props.counts.at(-1)?.month ?? '';
 
@@ -108,6 +161,7 @@ const rows = computed(() => {
         duration: months.length,
         title: description.title,
         details: incident.message ?? description.details,
+        estimate: incident.type === 'partial' ? describeEstimate(incident, months) : '',
       };
     });
 });
