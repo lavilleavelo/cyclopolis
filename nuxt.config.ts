@@ -78,10 +78,17 @@ export default defineNuxtConfig({
     transpile: ['@headlessui/vue'],
   },
 
+  ignore: ['**/worktrees/**'],
+
   vite: {
     optimizeDeps: {
       include: ['highcharts-vue', '@vueuse/core'],
       exclude: ['@panoramax/web-viewer'],
+    },
+    server: {
+      watch: {
+        ignored: ['**/worktrees/**'],
+      },
     },
   },
 
