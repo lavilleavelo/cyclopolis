@@ -24,7 +24,8 @@
         "104060039",
         "105060039"
       ],
-      "share": 0.91
+      "share": 0.91,
+      "estimate": "single-sensor"
     },
     {
       "type": "outage",
@@ -511,11 +512,13 @@
     },
     {
       "month": "2024-11-01",
-      "count": 7913
+      "count": 7913,
+      "estimated": 84551
     },
     {
       "month": "2024-12-01",
-      "count": 6008
+      "count": 6008,
+      "estimated": 64196
     },
     {
       "month": "2025-01-01",

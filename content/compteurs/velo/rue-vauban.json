@@ -523,35 +523,43 @@
     },
     {
       "month": "2025-06-01",
-      "count": 71332
+      "count": 71332,
+      "estimated": 7413
     },
     {
       "month": "2025-07-01",
-      "count": 52621
+      "count": 52621,
+      "estimated": 9526
     },
     {
       "month": "2025-08-01",
-      "count": 36402
+      "count": 36402,
+      "estimated": 6590
     },
     {
       "month": "2025-09-01",
-      "count": 64341
+      "count": 64341,
+      "estimated": 11647
     },
     {
       "month": "2025-10-01",
-      "count": 60907
+      "count": 60907,
+      "estimated": 11026
     },
     {
       "month": "2025-11-01",
-      "count": 52731
+      "count": 52731,
+      "estimated": 9546
     },
     {
       "month": "2025-12-01",
-      "count": 47301
+      "count": 47301,
+      "estimated": 8563
     },
     {
       "month": "2026-01-01",
-      "count": 44664
+      "count": 44664,
+      "estimated": 8085
     },
     {
       "month": "2026-02-01",

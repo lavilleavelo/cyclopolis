@@ -441,19 +441,23 @@
     },
     {
       "month": "2023-09-01",
-      "count": 117573
+      "count": 117573,
+      "estimated": 14315
     },
     {
       "month": "2023-10-01",
-      "count": 104219
+      "count": 104219,
+      "estimated": 15457
     },
     {
       "month": "2023-11-01",
-      "count": 92548
+      "count": 92548,
+      "estimated": 13726
     },
     {
       "month": "2023-12-01",
-      "count": 66148
+      "count": 66148,
+      "estimated": 9811
     },
     {
       "month": "2024-01-01",

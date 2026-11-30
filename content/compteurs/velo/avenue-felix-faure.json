@@ -18,7 +18,8 @@
         "101050689",
         "353359482"
       ],
-      "share": 0.33
+      "share": 0.33,
+      "estimate": "takeover"
     },
     {
       "type": "outage",
