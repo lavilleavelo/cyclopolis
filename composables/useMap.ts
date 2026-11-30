@@ -1383,6 +1383,8 @@ export const useMap = ({
 
     const perspectiveFeatures = features.filter(isPerspectiveFeature);
     plotPerspective({ map, features: perspectiveFeatures });
+
+    raiseCounterLayers(map);
   }
 
   function createPopup({
@@ -2083,10 +2085,15 @@ export const useMap = ({
     moveLayerToTop('section-names');
     moveLayerToTop('section-names-low-zoom');
     moveLayerToTop('section-names-high-zoom');
-    moveLayerToTop('compteurs');
-    moveLayerToTop('compteurs-labels');
-    moveLayerToTop('compteurs-mixed');
-    moveLayerToTop('compteurs-mixed-labels');
+    raiseCounterLayers(map);
+  }
+
+  function raiseCounterLayers(map: MaplibreType) {
+    for (const layerId of ['compteurs', 'compteurs-labels', 'compteurs-mixed', 'compteurs-mixed-labels']) {
+      if (map.getLayer(layerId)) {
+        map.moveLayer(layerId);
+      }
+    }
   }
 
   function refreshHighlight({ map }: { map: MaplibreType }) {
