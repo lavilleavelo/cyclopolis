@@ -17,7 +17,13 @@
 
 <script setup lang="ts">
 import { useChartDisplayMode } from '~/composables/useChartDisplayMode';
-import { dailyBar, estimateTooltip, stackEstimateColumns, summarizeCounts } from '~/composables/useCounterIncidents';
+import {
+  dailyBar,
+  estimateTooltip,
+  partialTooltipNote,
+  stackEstimateColumns,
+  summarizeCounts,
+} from '~/composables/useCounterIncidents';
 import { useEstimateDisplay } from '~/composables/useEstimateDisplay';
 import type { Count } from '~/types';
 
@@ -76,7 +82,8 @@ const chartOptions = computed(() => {
           return estimateTooltip({ title: headerLabel, bar, unit: tooltipSuffix });
         }
 
-        return `<b>${headerLabel}</b><br/>${this.y.toLocaleString('fr-FR')} ${tooltipSuffix}`;
+        const note = bar?.partial ? `<br/>${partialTooltipNote()}` : '';
+        return `<b>${headerLabel}</b><br/>${this.y.toLocaleString('fr-FR')} ${tooltipSuffix}${note}`;
       },
     },
     plotOptions: { column: { pointPadding: 0.05, borderWidth: 0, stacking } },
