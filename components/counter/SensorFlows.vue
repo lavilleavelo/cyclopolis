@@ -6,8 +6,39 @@
       de véhicule, parfois une seule voie.
     </p>
 
+    <div class="not-prose mt-6 flex flex-wrap items-center gap-2">
+      <button
+        v-for="option in MODES"
+        :key="option.value"
+        :class="[BUTTON_CLASS, mode === option.value ? ACTIVE_BUTTON_CLASS : INACTIVE_BUTTON_CLASS]"
+        @click="selectMode(option.value)"
+      >
+        {{ option.label }}
+      </button>
+      <template v-if="mode === 'daily'">
+        <span class="mx-1 h-5 w-px bg-gray-200" />
+        <button
+          v-for="range in RANGES"
+          :key="range.label"
+          :class="[BUTTON_CLASS, selectedDays === range.days ? ACTIVE_BUTTON_CLASS : INACTIVE_BUTTON_CLASS]"
+          @click="selectRange(range.days)"
+        >
+          {{ range.label }}
+        </button>
+      </template>
+    </div>
+
     <ClientOnly>
-      <highcharts :options="chartOptions" class="mt-6 lg:p-4 lg:rounded-lg lg:shadow-md" />
+      <highcharts
+        v-if="mode === 'monthly' || dailyChartOptions"
+        :key="mode"
+        :options="mode === 'daily' ? dailyChartOptions : chartOptions"
+        class="mt-4 lg:p-4 lg:rounded-lg lg:shadow-md"
+      />
+      <p v-else-if="isDailyUnavailable" class="mt-4 text-sm italic">
+        Les passages par jour sont momentanément indisponibles.
+      </p>
+      <div v-else class="mt-4 h-[380px] animate-pulse rounded-lg bg-gray-100" />
     </ClientOnly>
 
     <details class="not-prose group mt-4">
@@ -74,8 +105,10 @@
 </template>
 
 <script setup lang="ts">
-import { dayToTimestamp, formatCount, formatDay } from '~/composables/useCounterDetailedStats';
-import { useCounterFlows, type CounterFlow } from '~/composables/useCounterFlows';
+import { dayToTimestamp, formatCount, formatDay, useCounterDetailedStats } from '~/composables/useCounterDetailedStats';
+import { useCounterFlowDays, useCounterFlows, type CounterFlow } from '~/composables/useCounterFlows';
+import { useDayZoom } from '~/composables/useDayZoom';
+import { useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 
 const ACTIVE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -83,6 +116,21 @@ const COLORS = {
   bike: ['#152B68', '#6B9BD2', '#C84271', '#059669', '#7C3AED', '#0891B2', '#84CC16', '#9CA3AF'],
   scooter: ['#EA580C', '#F59E0B', '#FDBA74', '#B45309'],
 };
+const MODES = [
+  { value: 'monthly', label: 'Par mois' },
+  { value: 'daily', label: 'Par jour' },
+] as const;
+const RANGES = [
+  { label: '3 mois', days: 91 },
+  { label: '1 an', days: 365 },
+  { label: '3 ans', days: 3 * 365 },
+];
+const BUTTON_CLASS = 'px-3 py-1.5 text-sm rounded-md font-medium transition-colors';
+const ACTIVE_BUTTON_CLASS = 'bg-lvv-blue-600 text-white';
+const INACTIVE_BUTTON_CLASS = 'bg-gray-100 text-gray-700 hover:bg-gray-200';
+const SCHOOL_HOLIDAY_BAND_COLOR = 'rgba(79, 143, 214, 0.15)';
+const MIN_LABELLED_HOLIDAY_DAYS = 7;
+const MAX_LABELLED_RANGE_DAYS = 365;
 const STATES = {
   active: { label: 'Actif', plural: 'actifs', class: 'bg-emerald-100 text-emerald-800' },
   stopped: { label: "À l'arrêt", plural: "à l'arrêt", class: 'bg-amber-100 text-amber-800' },
@@ -91,9 +139,60 @@ const STATES = {
 
 type State = keyof typeof STATES;
 
-const props = defineProps<{ idPdc: number; name: string }>();
+const props = withDefaults(defineProps<{ idPdc: number; name: string; syncUrl?: boolean }>(), { syncUrl: true });
 
 const { data } = useCounterFlows(props.idPdc);
+const { data: stats } = useCounterDetailedStats({ type: 'velo', idPdc: props.idPdc });
+
+type Mode = (typeof MODES)[number]['value'];
+
+const mode = ref<Mode>('monthly');
+const selectedDays = ref(365);
+const showSchoolHolidays = ref(true);
+if (props.syncUrl) {
+  useQueryParam('capteurs', mode, valuesQueryParam<Mode>({ mois: 'monthly', jour: 'daily' }));
+  useQueryParam('capteurs-plage', selectedDays, valuesQueryParam({ '3m': 91, '1a': 365, '3a': 3 * 365 }));
+  useQueryParam('capteurs-vacances', showSchoolHolidays, valuesQueryParam({ 1: true, 0: false }));
+}
+const {
+  zoom,
+  zoomLabel,
+  chartEvents: zoomChartEvents,
+  axisEvents: zoomAxisEvents,
+} = useDayZoom(props.syncUrl ? 'capteurs-zoom' : undefined);
+const firstLoadedDay = computed(() =>
+  data.value?.lastDay
+    ? new Date(dayToTimestamp(data.value.lastDay) - RANGES.at(-1)!.days * DAY_MS).toISOString().slice(0, 10)
+    : undefined,
+);
+const {
+  data: flowDays,
+  execute: loadFlowDays,
+  status: flowDaysStatus,
+} = useCounterFlowDays(props.idPdc, firstLoadedDay);
+const isDailyUnavailable = computed(
+  () => flowDaysStatus.value === 'error' || (flowDaysStatus.value === 'success' && !flowDays.value?.start),
+);
+
+watch(
+  [mode, firstLoadedDay],
+  () => {
+    if (mode.value === 'daily' && firstLoadedDay.value && flowDaysStatus.value === 'idle') {
+      loadFlowDays();
+    }
+  },
+  { immediate: true },
+);
+
+function selectMode(value: Mode) {
+  mode.value = value;
+  zoom.value = null;
+}
+
+function selectRange(days: number) {
+  selectedDays.value = days;
+  zoom.value = null;
+}
 
 function flowLabel(flow: CounterFlow): string {
   const parts = (flow.name ?? '').split('_').filter(Boolean);
@@ -174,6 +273,121 @@ const chartOptions = computed(() => {
         data: months.map((month) => totals.get(month) ?? 0),
       };
     }),
+    responsive: {
+      rules: [{ condition: { maxWidth: 500 }, chartOptions: { yAxis: { title: { text: undefined } } } }],
+    },
+  };
+});
+
+type TooltipContext = {
+  x: number;
+  points?: { y: number | null; series: { name: string; color: string } }[];
+};
+
+const dailyChartOptions = computed(() => {
+  const start = flowDays.value?.start;
+  if (!flowDays.value || !start) {
+    return null;
+  }
+
+  const startTimestamp = dayToTimestamp(start);
+  const valuesByFlow = new Map(flowDays.value.flows.map((flow) => [flow.id, flow.values]));
+  const flows = rows.value.filter((row) => valuesByFlow.get(row.id)?.some((value) => value !== null));
+  const length = Math.max(0, ...flowDays.value.flows.map((flow) => flow.values.length));
+  const lastTimestamp = startTimestamp + (length - 1) * DAY_MS;
+  const schoolHolidays = stats.value?.daily.schoolHolidays ?? [];
+  const dense = selectedDays.value > RANGES[0]!.days;
+  const showHolidayLabels = selectedDays.value <= MAX_LABELLED_RANGE_DAYS;
+
+  return {
+    chart: {
+      type: 'column',
+      height: 340 + flows.length * 20,
+      zooming: { type: 'x', mouseWheel: { enabled: false } },
+      events: zoomChartEvents,
+    },
+    lang: { locale: 'fr-FR', resetZoom: 'Réinitialiser le zoom' },
+    title: { text: `Passages par capteur et par jour - ${props.name}` },
+    subtitle: { text: zoomLabel.value },
+    credits: { enabled: false },
+    xAxis: {
+      type: 'datetime',
+      min: lastTimestamp - selectedDays.value * DAY_MS,
+      max: lastTimestamp + DAY_MS / 2,
+      crosshair: true,
+      events: zoomAxisEvents,
+      plotBands: (showSchoolHolidays.value ? schoolHolidays : []).map((holiday) => {
+        const from = dayToTimestamp(holiday.start) - DAY_MS / 2;
+        const to = dayToTimestamp(holiday.end) - DAY_MS / 2;
+        const labelled = showHolidayLabels && to - from >= MIN_LABELLED_HOLIDAY_DAYS * DAY_MS;
+        return {
+          from,
+          to,
+          color: SCHOOL_HOLIDAY_BAND_COLOR,
+          label: labelled
+            ? {
+                text: holiday.name.replace(/^Vacances (de la |de |d')/, ''),
+                y: 12,
+                style: { color: '#6B7280', fontSize: '10px', textOverflow: 'none', whiteSpace: 'nowrap' },
+              }
+            : undefined,
+        };
+      }),
+    },
+    yAxis: { min: 0, title: { text: 'Passages / jour' }, reversedStacks: false },
+    tooltip: {
+      shared: true,
+      formatter(this: TooltipContext) {
+        const day = new Date(this.x).toISOString().slice(0, 10);
+        const date = formatDay(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        const schoolHoliday = schoolHolidays.find((holiday) => day >= holiday.start && day < holiday.end);
+        const points = (this.points ?? []).filter((point) => point.y !== null);
+        const total = points.reduce((sum, point) => sum + (point.y ?? 0), 0);
+        return [
+          `<b>${date.charAt(0).toUpperCase()}${date.slice(1)}</b>`,
+          ...(schoolHoliday ? [schoolHoliday.name] : []),
+          ...points.map(
+            (point) =>
+              `<span style="color:${point.series.color}">●</span> ${point.series.name} : <b>${formatCount(point.y ?? 0)}</b>`,
+          ),
+          `Total : <b>${formatCount(total)}</b>`,
+        ].join('<br/>');
+      },
+    },
+    plotOptions: {
+      series: { turboThreshold: 0 },
+      column: {
+        stacking: 'normal',
+        pointRange: DAY_MS,
+        pointPadding: dense ? 0 : 0.15,
+        groupPadding: 0,
+        borderWidth: 0,
+        crisp: !dense,
+      },
+    },
+    series: [
+      ...flows.map((flow) => ({
+        type: 'column',
+        name: flow.state === 'stopped' ? `${flow.label} (à l'arrêt)` : flow.label,
+        color: flow.color,
+        data: valuesByFlow.get(flow.id)!.map((value, index) => [startTimestamp + index * DAY_MS, value]),
+      })),
+      {
+        type: 'column',
+        name: 'Vacances scolaires',
+        showInLegend: schoolHolidays.length > 0,
+        visible: showSchoolHolidays.value,
+        color: SCHOOL_HOLIDAY_BAND_COLOR,
+        enableMouseTracking: false,
+        events: {
+          legendItemClick: () => {
+            showSchoolHolidays.value = !showSchoolHolidays.value;
+            return false;
+          },
+        },
+        data: [],
+      },
+    ],
     responsive: {
       rules: [{ condition: { maxWidth: 500 }, chartOptions: { yAxis: { title: { text: undefined } } } }],
     },

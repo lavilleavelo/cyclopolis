@@ -1,3 +1,5 @@
+import type { MaybeRefOrGetter } from 'vue';
+
 export type CounterFlow = {
   id: number;
   practice: 'bike' | 'scooter';
@@ -20,5 +22,23 @@ export function useCounterFlows(idPdc: number) {
     key: `counter-flows-${idPdc}`,
     server: false,
     lazy: true,
+  });
+}
+
+export type CounterFlowDays = {
+  idPdc: number;
+  start: string | null;
+  flows: { id: number; values: (number | null)[] }[];
+};
+
+export function useCounterFlowDays(idPdc: number, from: MaybeRefOrGetter<string | undefined>) {
+  const { counterStatsApiUrl } = useRuntimeConfig().public;
+  return useFetch<CounterFlowDays>(`${counterStatsApiUrl}/api/counters/${idPdc}/flows/daily`, {
+    key: `counter-flow-days-${idPdc}`,
+    query: { from },
+    server: false,
+    lazy: true,
+    immediate: false,
+    watch: false,
   });
 }
