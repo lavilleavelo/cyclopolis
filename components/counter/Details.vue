@@ -14,6 +14,7 @@
       :key="veloCounter.path"
       :counts="veloCounter.counts"
       :counter="{ type: 'velo', idPdc: veloCounter.idPdc }"
+      :incidents="veloCounter.incidents"
     />
 
     <div class="mt-4 flex flex-wrap justify-center gap-3">
@@ -82,7 +83,12 @@
     </div>
 
     <CounterTestBanner v-if="counter.test" />
-    <CounterMaintenanceBanner :key="counter.path" :counts="counter.counts" :counter="counterRef" />
+    <CounterMaintenanceBanner
+      :key="counter.path"
+      :counts="counter.counts"
+      :counter="counterRef"
+      :incidents="counter.incidents"
+    />
 
     <p v-if="counter.description" class="text-gray-500">{{ counter.description }}</p>
 
@@ -228,7 +234,9 @@ const { data: matchingCounter } = await useAsyncData(
 const loading = computed(() => loadingSingle.value || loadingVelo.value || loadingVoiture.value);
 
 const counterStats = computed(() =>
-  counter.value ? buildCounterStats(counter.value.counts, isVelo.value ? 'vélos' : 'voitures') : null,
+  counter.value
+    ? buildCounterStats(counter.value.counts, isVelo.value ? 'vélos' : 'voitures', counter.value.incidents)
+    : null,
 );
 
 const counterRef = computed<CounterRef | null>(() => {

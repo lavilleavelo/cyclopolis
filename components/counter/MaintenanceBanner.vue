@@ -5,11 +5,24 @@
   >
     <Icon name="mdi:wrench" class="text-amber-600 align-text-bottom" />
     {{ message }}
+    <a
+      v-if="detailsHref && hasListedIncidents"
+      :href="detailsHref"
+      class="font-medium underline underline-offset-2 whitespace-nowrap hover:text-amber-900"
+    >
+      Voir le détail
+    </a>
   </p>
 </template>
 
 <script setup lang="ts">
 import { formatDay, useCounterDetailedStats, type CounterRef } from '~/composables/useCounterDetailedStats';
+import {
+  findOpenPartialIncident,
+  formatIncidentMonth,
+  listIncidents,
+  type CounterIncident,
+} from '~/composables/useCounterIncidents';
 
 const SILENT_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,11 +30,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const props = defineProps<{
   counts: { month: string; count: number }[];
   counter?: CounterRef | null;
+  incidents?: CounterIncident[] | null;
+  detailsHref?: string;
 }>();
 
 const { isCountsInMaintenance } = useCounterUtils();
 
 const stats = props.counter ? useCounterDetailedStats(props.counter).data : ref(null);
+
+const hasListedIncidents = computed(() => listIncidents(props.incidents, props.counts).length > 0);
 
 const silentSince = computed(() => {
   const lastDay = stats.value?.lastDay;
@@ -40,6 +57,14 @@ const silentSince = computed(() => {
 const message = computed(() => {
   if (silentSince.value) {
     return `Ce compteur ne transmet plus de données depuis le ${formatDay(silentSince.value)}.`;
+  }
+
+  const partialIncident = findOpenPartialIncident(props.incidents);
+  if (partialIncident) {
+    return (
+      partialIncident.message ??
+      `Depuis ${formatIncidentMonth(partialIncident.from)}, une partie des capteurs de ce compteur ne transmet plus de données et les passages sont sous-estimés.`
+    );
   }
 
   return isCountsInMaintenance(props.counts) ? 'Compteur en maintenance · données partielles ou incomplètes' : null;

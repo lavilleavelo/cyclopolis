@@ -4,11 +4,13 @@
       <div class="text-xs text-gray-500 uppercase tracking-wide">Moyenne / jour</div>
       <div class="text-2xl font-bold text-lvv-blue-600 mt-1">{{ formatNumber(stats.twelveMonthAverageDaily) }}</div>
       <div class="text-xs text-gray-500 mt-1">12 derniers mois</div>
+      <div v-if="stats.isTwelveMonthPartial" class="text-xs text-amber-700 mt-1">données partielles</div>
     </div>
     <div class="bg-white rounded-lg shadow-sm p-4 text-center">
       <div class="text-xs text-gray-500 uppercase tracking-wide">{{ stats.latestMonthLabel }}</div>
       <div class="text-2xl font-bold text-lvv-blue-600 mt-1">{{ formatNumber(stats.latestMonthDailyAverage) }}</div>
       <div class="text-xs text-gray-500 mt-1">{{ stats.unitLabel }} / jour</div>
+      <div v-if="stats.isLatestMonthPartial" class="text-xs text-amber-700 mt-1">données partielles</div>
     </div>
     <div class="bg-white rounded-lg shadow-sm p-4 text-center">
       <div class="text-xs text-gray-500 uppercase tracking-wide">Meilleur mois</div>
