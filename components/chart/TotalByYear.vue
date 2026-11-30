@@ -40,13 +40,24 @@
       Chaque barre représente le total des passages de {{ rollingStartMonthLabel }} à {{ latestMonthLabel }} (12 mois
       glissants).
     </p>
-    <ChartPartialDataLegend v-if="hasPartialData" />
+    <ChartPartialDataLegend
+      v-if="modeData.hasPartialData || modeData.hasEstimate || modeData.hasHiddenEstimate"
+      :partial="modeData.hasPartialData"
+      :estimated="modeData.hasEstimate || modeData.hasHiddenEstimate"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useChartDisplayMode } from '~/composables/useChartDisplayMode';
-import { hasPartialMonth, partialColumnStyle } from '~/composables/useCounterIncidents';
+import {
+  dailyBar,
+  estimateTooltipFormatter,
+  stackEstimateColumns,
+  summarizeCounts,
+  type CountBar,
+} from '~/composables/useCounterIncidents';
+import { useEstimateDisplay } from '~/composables/useEstimateDisplay';
 import { useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 import type { Count } from '~/types';
 
@@ -61,6 +72,7 @@ if (props.syncUrl) {
   useQueryParam('annuel', mode, valuesQueryParam({ glissant: 'rolling', adate: 'ytd' }));
 }
 const displayMode = useChartDisplayMode();
+const showEstimates = useEstimateDisplay();
 
 const counts: Count[] = props.data.counts;
 
@@ -86,31 +98,20 @@ function daysInMonthOf(monthIso: string): number {
   return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
 }
 
-function summarize(matching: Count[]) {
-  return {
-    total: matching.reduce((acc: number, item: Count) => acc + item.count, 0),
-    days: matching.reduce((acc: number, item: Count) => acc + daysInMonthOf(item.month), 0),
-    partial: hasPartialMonth(
-      props.data.incidents,
-      matching.map((item: Count) => item.month),
-    ),
-  };
+function summarize(matching: Count[]): CountBar {
+  const bar = summarizeCounts(props.data.incidents, matching, showEstimates.value);
+  if (displayMode.value !== 'daily') {
+    return bar;
+  }
+
+  return dailyBar(
+    bar,
+    matching.reduce((acc: number, item: Count) => acc + daysInMonthOf(item.month), 0),
+  );
 }
 
-function toChartData(categories: (string | number)[], series: ReturnType<typeof summarize>[]) {
-  const values = series.map((s) =>
-    displayMode.value === 'daily' ? (s.days > 0 ? Math.round(s.total / s.days) : 0) : s.total,
-  );
-  const max = Math.max(...values);
-
-  return {
-    categories,
-    hasPartialData: series.some((s) => s.partial),
-    data: values.map((y, index) => {
-      const color = y === max && y > 0 ? '#C84271' : '#152B68';
-      return { y, color, dataLabels: { color }, ...(series[index]!.partial ? partialColumnStyle(color) : {}) };
-    }),
-  };
+function toChartData(categories: (string | number)[], bars: CountBar[]) {
+  return { categories, bars, ...stackEstimateColumns(bars, { color: '#152B68', maxColor: '#C84271', labels: true }) };
 }
 
 function getYtdData() {
@@ -146,10 +147,11 @@ function getRollingData() {
 }
 
 const modeData = computed(() => (mode.value === 'ytd' ? getYtdData() : getRollingData()));
-const hasPartialData = computed(() => modeData.value.hasPartialData);
 
 const chartOptions = computed(() => {
   const isDaily = displayMode.value === 'daily';
+  const unit = isDaily ? 'passages/jour' : 'passages';
+  const { categories, bars, hasEstimate, stacking, measured, estimated } = modeData.value;
   const titleSuffix = mode.value === 'ytd' ? ` (à date - janv. à ${latestMonthLabel})` : ' (12 mois glissants)';
 
   return {
@@ -157,11 +159,14 @@ const chartOptions = computed(() => {
     title: { text: `${props.title}${titleSuffix}` },
     credits: { enabled: false },
     legend: { enabled: false },
-    xAxis: { categories: modeData.value.categories },
+    xAxis: { categories },
     yAxis: { min: 0, title: { text: isDaily ? 'Passages / jour' : 'Passages' } },
-    tooltip: { valueSuffix: isDaily ? ' passages/jour' : ' passages' },
+    tooltip: {
+      valueSuffix: ` ${unit}`,
+      ...(hasEstimate ? { formatter: estimateTooltipFormatter(bars, categories, unit) } : {}),
+    },
     plotOptions: {
-      column: { pointPadding: 0.2, borderWidth: 0 },
+      column: { pointPadding: 0.2, borderWidth: 0, stacking },
       series: {
         dataLabels: {
           enabled: true,
@@ -169,10 +174,8 @@ const chartOptions = computed(() => {
       },
     },
     series: [
-      {
-        name: isDaily ? 'passages/jour' : 'passages',
-        data: modeData.value.data,
-      },
+      ...(hasEstimate ? [{ id: 'estimated', name: 'estimation', data: estimated }] : []),
+      { id: 'measured', name: unit, data: measured },
     ],
     responsive: {
       rules: [
