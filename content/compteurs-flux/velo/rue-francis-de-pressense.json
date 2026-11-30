@@ -1,0 +1,15 @@
+{
+  "idPdc": 300069606,
+  "flows": [
+    { "id": "353753773", "type": "BIKE", "direction": "IN", "name": "Villeurbanne_F.Pressensé_Mauvert_EN TEST [Bike IN vers Villeurbanne - OUT vers Lyon]" },
+    { "id": "353753774", "type": "BIKE", "direction": "OUT", "name": "Villeurbanne_F.Pressensé_Mauvert_EN TEST [Bike IN vers Villeurbanne - OUT vers Lyon]" },
+    { "id": "353753776", "type": "E-SCOOTER", "direction": "IN", "name": "Villeurbanne_F.Pressensé_Mauvert_EN TEST [E-Scooter IN vers Villeurbanne - OUT vers Lyon]" },
+    { "id": "353753779", "type": "E-SCOOTER", "direction": "OUT", "name": "Villeurbanne_F.Pressensé_Mauvert_EN TEST [E-Scooter IN vers Villeurbanne - OUT vers Lyon]" }
+  ],
+  "months": {
+    "2026-07-01": { "353753773": 4742, "353753774": 4207, "353753776": 1218, "353753779": 1114 },
+    "2026-08-01": { "353753773": 3505, "353753774": 3126, "353753776": 952, "353753779": 856 },
+    "2026-09-01": { "353753773": 15984, "353753774": 14502, "353753776": 3254, "353753779": 3318 },
+    "2026-10-01": { "353753773": 10347, "353753774": 9277, "353753776": 1975, "353753779": 2068 }
+  }
+}

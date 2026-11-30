@@ -1,0 +1,17 @@
+{
+  "idPdc": 300047579,
+  "flows": [
+    { "id": "353679007", "type": "BIKE", "direction": "OUT", "name": "Dardilly_Route de Lyon_Bois de La Lune_Vélos piste" },
+    { "id": "353729211", "type": "E-SCOOTER", "direction": "IN", "name": "Dardilly_Route de Lyon_Bois de La Lune_Trottinettes piste" },
+    { "id": "353729212", "type": "E-SCOOTER", "direction": "OUT", "name": "Dardilly_Route de Lyon_Bois de La Lune_Trottinettes piste" },
+    { "id": "353729220", "type": "BIKE", "direction": "IN", "name": "Dardilly_Route de Lyon_Bois de La Lune_Vélos piste" }
+  ],
+  "months": {
+    "2026-05-01": { "353679007": 0, "353729211": 0, "353729212": 0, "353729220": 0 },
+    "2026-06-01": { "353679007": 0, "353729211": 0, "353729212": 0, "353729220": 0 },
+    "2026-07-01": { "353679007": 1586, "353729211": 185, "353729212": 223, "353729220": 1622 },
+    "2026-08-01": { "353679007": 1681, "353729211": 163, "353729212": 193, "353729220": 1708 },
+    "2026-09-01": { "353679007": 2319, "353729211": 235, "353729212": 277, "353729220": 2453 },
+    "2026-10-01": { "353679007": 1694, "353729211": 146, "353729212": 195, "353729220": 1815 }
+  }
+}

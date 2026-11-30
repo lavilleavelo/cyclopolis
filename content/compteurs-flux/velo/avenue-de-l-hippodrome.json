@@ -1,0 +1,20 @@
+{
+  "idPdc": 300048116,
+  "flows": [
+    { "id": "353500837", "type": "BIKE", "direction": "NO DISTINCTION" },
+    { "id": "353564018", "type": "BIKE", "direction": "IN" },
+    { "id": "353564020", "type": "BIKE", "direction": "OUT" },
+    { "id": "353564021", "type": "E-SCOOTER", "direction": "IN" },
+    { "id": "353564024", "type": "E-SCOOTER", "direction": "OUT" },
+    { "id": "353752573", "type": "BIKE", "direction": "IN", "name": "Caluire_Hippodrome EvO_Vélos piste" },
+    { "id": "353752574", "type": "BIKE", "direction": "OUT", "name": "Caluire_Hippodrome OvE_Vélos piste" },
+    { "id": "353752576", "type": "E-SCOOTER", "direction": "IN", "name": "Caluire_Hippodrome EvO_Trottinettes piste" },
+    { "id": "353752579", "type": "E-SCOOTER", "direction": "OUT", "name": "Caluire_Hippodrome OvE_Trottinettes piste" }
+  ],
+  "months": {
+    "2026-07-01": { "353752573": 2272, "353752574": 1463, "353752576": 583, "353752579": 501 },
+    "2026-08-01": { "353752573": 6823, "353752574": 3139, "353752576": 1541, "353752579": 1254 },
+    "2026-09-01": { "353752573": 230, "353752574": 112, "353752576": 33, "353752579": 28 },
+    "2026-10-01": { "353752573": 0, "353752574": 0, "353752576": 0, "353752579": 0 }
+  }
+}

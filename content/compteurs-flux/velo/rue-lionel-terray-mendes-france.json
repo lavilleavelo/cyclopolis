@@ -1,0 +1,15 @@
+{
+  "idPdc": 300069607,
+  "flows": [
+    { "id": "353745922", "type": "BIKE", "direction": "IN", "name": "Bron_L.Terray_M.France_Vélos OvE piste" },
+    { "id": "353745923", "type": "BIKE", "direction": "OUT", "name": "Bron_L.Terray_M.France_Vélos EvO piste" },
+    { "id": "353745924", "type": "E-SCOOTER", "direction": "IN", "name": "Bron_L.Terray_M.France_Trottinettes OvE piste" },
+    { "id": "353745925", "type": "E-SCOOTER", "direction": "OUT", "name": "Bron_L.Terray_M.France_Trottinettes EvO piste" }
+  ],
+  "months": {
+    "2026-07-01": { "353745922": 4374, "353745923": 2257, "353745924": 1621, "353745925": 728 },
+    "2026-08-01": { "353745922": 4502, "353745923": 2395, "353745924": 1679, "353745925": 815 },
+    "2026-09-01": { "353745922": 7157, "353745923": 4265, "353745924": 2350, "353745925": 1104 },
+    "2026-10-01": { "353745922": 5248, "353745923": 2898, "353745924": 1871, "353745925": 823 }
+  }
+}
