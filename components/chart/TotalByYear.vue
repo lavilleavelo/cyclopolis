@@ -71,7 +71,7 @@ const rollingStartMonthLabel = new Date(latestYear, latestMonth + 1, 1).toLocale
 
 const allYears = [...new Set(counts.map((item: Count) => new Date(item.month).getFullYear()))].sort();
 
-const firstDate = new Date(counts[0]!.month);
+const firstDate = new Date(`${counts[0]!.month}T00:00`);
 const firstMonthLabel = firstDate.toLocaleString('fr-FR', { month: 'long', year: 'numeric' });
 const firstFullYearLabel = new Date(firstDate.getFullYear() + 1, firstDate.getMonth(), 1).toLocaleString('fr-FR', {
   month: 'long',
@@ -117,7 +117,7 @@ function getRollingData() {
     const startDate = new Date(year - 1, latestMonth + 1, 1);
 
     const matching = counts.filter((item: Count) => {
-      const d = new Date(item.month);
+      const d = new Date(`${item.month}T00:00`);
       return d >= startDate && d <= endDate;
     });
 

@@ -27,7 +27,7 @@ const rollingStartMonthLabel = new Date(latestDate.getFullYear(), latestMonth + 
 const allYears = [...new Set(props.data.map((item) => new Date(item.month).getFullYear()))].sort();
 
 function getRollingData() {
-  const firstDataDate = new Date(props.data[0]!.month);
+  const firstDataDate = new Date(`${props.data[0]!.month}T00:00`);
 
   const eligibleYears = allYears.filter((year) => {
     const startDate = new Date(year - 1, latestMonth + 1, 1);
@@ -39,7 +39,7 @@ function getRollingData() {
     const startDate = new Date(year - 1, latestMonth + 1, 1);
 
     const filtered = props.data.filter((item) => {
-      const d = new Date(item.month);
+      const d = new Date(`${item.month}T00:00`);
       return d >= startDate && d <= endDate;
     });
 
