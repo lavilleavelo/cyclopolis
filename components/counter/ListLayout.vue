@@ -200,6 +200,35 @@
                 </button>
               </div>
             </div>
+            <div v-if="showEstimates !== undefined" class="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-2">
+              <span class="text-xs text-gray-500 whitespace-nowrap lg:text-sm">Passages estimés</span>
+              <div class="inline-flex self-start rounded-md shadow-sm" role="group">
+                <button
+                  type="button"
+                  :class="[
+                    'px-2.5 py-1.5 text-sm font-medium rounded-l-md border border-gray-300 transition-colors',
+                    showEstimates
+                      ? 'bg-lvv-blue-600 text-white border-lvv-blue-600'
+                      : 'bg-white text-gray-700 hover:bg-gray-50',
+                  ]"
+                  @click="showEstimates = true"
+                >
+                  Inclus
+                </button>
+                <button
+                  type="button"
+                  :class="[
+                    'px-2.5 py-1.5 text-sm font-medium rounded-r-md border border-l-0 border-gray-300 transition-colors',
+                    showEstimates
+                      ? 'bg-white text-gray-700 hover:bg-gray-50'
+                      : 'bg-lvv-blue-600 text-white border-lvv-blue-600',
+                  ]"
+                  @click="showEstimates = false"
+                >
+                  Masqués
+                </button>
+              </div>
+            </div>
             <div class="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-2">
               <label for="sort-select" class="text-xs text-gray-500 whitespace-nowrap lg:text-sm">Trier par</label>
               <select
@@ -276,6 +305,7 @@ const referenceYearOffset = defineModel<number>('referenceYearOffset', { require
 const displayMode = defineModel<DisplayMode>('displayMode', { required: true });
 const comparisonPeriod = defineModel<ComparisonPeriod>('comparisonPeriod', { required: true });
 const showMap = defineModel<boolean>('showMap', { required: true });
+const showEstimates = defineModel<boolean | undefined>('showEstimates', { default: undefined });
 
 const counterFeatures = computed(() => props.filteredFeatures.filter((feature) => feature.geometry.type === 'Point'));
 
@@ -357,6 +387,7 @@ const hasActiveFilters = computed(() => {
     comparisonPeriod.value !== 'monthly' ||
     referenceYearOffset.value !== 1 ||
     displayMode.value !== 'monthly' ||
+    showEstimates.value === false ||
     !showMap.value ||
     (selectedMonth.value && selectedMonth.value !== defaultMonth.value) ||
     (selectedYear.value && selectedYear.value !== defaultYear.value)
@@ -370,6 +401,9 @@ function resetFilters() {
   comparisonPeriod.value = 'monthly';
   referenceYearOffset.value = 1;
   displayMode.value = 'monthly';
+  if (showEstimates.value !== undefined) {
+    showEstimates.value = true;
+  }
   showMap.value = true;
   selectedMonth.value = defaultMonth.value;
   selectedYear.value = defaultYear.value;

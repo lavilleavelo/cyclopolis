@@ -60,12 +60,12 @@
           <td class="flex items-center justify-center p-1 h-full">
             <Icon name="fluent:vehicle-bicycle-16-regular" class="text-3xl" />
           </td>
-          <td class="text-center p-1">
-            {{ formatRecordCount(referenceVelo, referenceDays) }}
+          <td class="text-center p-1" :title="veloEstimate.reference ? ESTIMATE_TITLE : undefined">
+            {{ formatRecordCount(referenceVelo, referenceDays, veloEstimate.reference) }}
           </td>
-          <td class="text-center p-1">
+          <td class="text-center p-1" :title="veloEstimate.current ? ESTIMATE_TITLE : undefined">
             <span class="relative">
-              {{ formatRecordCount(currentVelo, currentDays) }}
+              {{ formatRecordCount(currentVelo, currentDays, veloEstimate.current) }}
               <Icon
                 v-if="isVeloRecord"
                 name="noto:1st-place-medal"
@@ -116,9 +116,12 @@ type Counter = Omit<Collections['compteurs'], 'counts'> & {
   counts: {
     month: string;
     veloCount?: number;
+    veloEstimated?: number;
     voitureCount?: number;
   }[];
 };
+
+const ESTIMATE_TITLE = 'Passages estimés compris, pour des capteurs en panne';
 
 const props = defineProps<{
   counter: Counter;
@@ -185,6 +188,24 @@ const annualVoiture = computed(() => {
     props.selectedYear - props.referenceYearOffset,
     (c) => c.voitureCount ?? 0,
   );
+});
+
+const veloEstimate = computed(() => {
+  if (props.comparisonPeriod !== 'annual') {
+    return {
+      current: (monthlyRecord.value?.veloEstimated ?? 0) > 0,
+      reference: (monthlyReference.value?.veloEstimated ?? 0) > 0,
+    };
+  }
+
+  const estimated = aggregateMatchedYears(
+    props.counter.counts,
+    props.selectedYear,
+    props.selectedYear - props.referenceYearOffset,
+    (c) => c.veloEstimated ?? 0,
+    props.counter.incidents,
+  );
+  return { current: estimated.currentTotal > 0, reference: estimated.referenceTotal > 0 };
 });
 
 const currentVelo = computed(() => {
@@ -275,20 +296,21 @@ const isSelectedDataAnomalous = computed(() => {
   return isTrackingVoiture && isCountInMaintenance(currentVoiture.value ?? 0, referenceVoiture.value ?? 0);
 });
 
-function formatRecordCount(count?: number, days?: number): string {
+function formatRecordCount(count?: number, days?: number, estimated = false): string {
   if (count === undefined) {
     return '—';
   }
 
+  const prefix = estimated ? '≈\u00a0' : '';
   if (props.displayMode === 'daily') {
     if (!days || days === 0) {
       return '—';
     }
 
-    return `${Math.round(count / days).toLocaleString('fr-FR')}\u00a0/j`;
+    return `${prefix}${Math.round(count / days).toLocaleString('fr-FR')}\u00a0/j`;
   }
 
-  return count.toLocaleString('fr-FR');
+  return `${prefix}${count.toLocaleString('fr-FR')}`;
 }
 
 function isMonthlyRecordForMonth(field: 'veloCount' | 'voitureCount'): boolean {
