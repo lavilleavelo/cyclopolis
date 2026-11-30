@@ -87,6 +87,8 @@
 
     <CounterIncidents :incidents="counter.incidents" :counts="counter.counts" />
 
+    <CounterSensorFlows :id-pdc="counter.idPdc" :name="counter.name" />
+
     <CounterLinks :voiture="matchingVoitureCounter?.path" :comparison="comparisonPath" class="mt-10" />
   </ContentFrame>
 </template>
