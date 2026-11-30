@@ -33,6 +33,7 @@ export type PerCounterRow = {
   status: CounterStatus;
   perYear: (CounterPerYearDetail | null)[];
   yearlyTotals: number[];
+  trend: (number | null)[];
   totalGrowth: number | null;
   monthly: { month: string; count: number; partial: boolean }[];
 };
@@ -47,6 +48,36 @@ function parseMonth(monthStr: string): number {
 
 function usableCount(counter: Counter, entry: { month: string; count: number }): number {
   return isPartialMonth(counter.incidents, entry.month) ? 0 : entry.count;
+}
+
+function countUsableMonths(months: Map<number, number> | undefined): number {
+  return [...(months?.values() ?? [])].filter((count) => count > 0).length;
+}
+
+function computeTrend(years: number[], usableMonthly: Map<number, Map<number, number>>): (number | null)[] {
+  const baseYear = years.find((year) => countUsableMonths(usableMonthly.get(year)) >= MIN_MATCHED_MONTHS_PER_YEAR);
+  const baseMonths = baseYear === undefined ? undefined : usableMonthly.get(baseYear);
+
+  return years.map((year) => {
+    const months = usableMonthly.get(year);
+    if (!baseMonths || !months) {
+      return null;
+    }
+
+    let matchedMonths = 0;
+    let baseSum = 0;
+    let yearSum = 0;
+    for (const [month, baseCount] of baseMonths) {
+      const count = months.get(month) ?? 0;
+      if (baseCount > 0 && count > 0) {
+        matchedMonths++;
+        baseSum += baseCount;
+        yearSum += count;
+      }
+    }
+
+    return matchedMonths >= MIN_MATCHED_MONTHS_PER_YEAR ? (yearSum / baseSum) * 100 : null;
+  });
 }
 
 function computeLastYear(counters: Counter[]): number {
@@ -307,6 +338,7 @@ export function useMetropoleIndex() {
       }
 
       const yearlyTotals = perYear.map((py) => py?.yearTotal ?? 0);
+      const trend = computeTrend(years, usableMonthly);
 
       let totalGrowth: number | null = null;
       for (let i = perYear.length - 1; i >= 0; i--) {
@@ -331,6 +363,7 @@ export function useMetropoleIndex() {
         status,
         perYear,
         yearlyTotals,
+        trend,
         totalGrowth,
         monthly: monthlyData,
       };

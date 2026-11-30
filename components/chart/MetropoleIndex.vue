@@ -89,7 +89,9 @@
             partielles (mois en panne) sont signalées sous le total. Les compteurs sans données 2019 ou sans aucune
             année ultérieure exploitable (minimum 6 mois en commun avec 2019) ne contribuent pas à l'indice et
             apparaissent grisés. Les taux de croissance sont calculés uniquement sur les mois communs entre les périodes
-            comparées.
+            comparées. La courbe de tendance compare chaque année à la première année du compteur, sur les mêmes mois et
+            sans les mois en panne ou partiels. Elle passe en pointillés par-dessus les années où il reste moins de 6
+            mois à comparer.
           </p>
           <table class="min-w-full text-xs border border-gray-200">
             <thead class="bg-gray-100">
@@ -134,10 +136,10 @@
                   >
                     {{ formatDelta(row.totalGrowth) }}
                   </td>
-                  <td class="px-2 py-1.5 text-center align-middle">
+                  <td class="px-2 py-1.5 text-center align-middle" :title="trendTitle(row)">
                     <ChartSparkline
-                      v-if="row.yearlyTotals.some((v) => v > 0)"
-                      :values="row.yearlyTotals"
+                      v-if="row.trend.some((value) => value !== null)"
+                      :values="row.trend"
                       :color="row.status.state === 'retained' ? kindColor : '#9CA3AF'"
                       :width="80"
                       :height="22"
@@ -292,6 +294,26 @@ const details = computed(() => computeCounterDetails(props.counters));
 const retainedCount = computed(() => details.value.rows.filter((r) => r.status.state === 'retained').length);
 
 const visibleRows = computed(() => details.value.rows);
+
+const yearList = new Intl.ListFormat('fr', { type: 'conjunction' });
+
+function trendTitle(row: { trend: (number | null)[] }) {
+  const baseIndex = row.trend.findIndex((value) => value !== null);
+  if (baseIndex === -1) {
+    return 'Pas de courbe, car aucune année ne compte encore 6 mois de comptage complet.';
+  }
+
+  const years = details.value.years;
+  const skipped = years.filter((_, index) => index > baseIndex && row.trend[index] === null).map(String);
+  const basis = `Passages comparés à ceux de ${years[baseIndex]}, sur les mêmes mois et sans les mois en panne ou partiels.`;
+  if (skipped.length === 0) {
+    return basis;
+  }
+
+  return skipped.length === 1
+    ? `${basis} ${skipped[0]} n'est pas tracée, car il lui reste moins de 6 mois à comparer.`
+    : `${basis} ${yearList.format(skipped)} ne sont pas tracées, car il leur reste moins de 6 mois à comparer.`;
+}
 
 function cellClass(
   row: { status: { state: string } },

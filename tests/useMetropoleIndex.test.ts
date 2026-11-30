@@ -56,4 +56,18 @@ describe('useMetropoleIndex', () => {
     assert.equal(lastYear.yearTotal, 8400);
     assert.isNull(lastYear.vsBaselineDelta);
   });
+
+  it('should leave years without enough comparable months out of the trend', () => {
+    const [healthyRow, brokenRow] = computeCounterDetails([healthy, broken]).rows;
+
+    assert.deepEqual(healthyRow!.trend, [100, null, null, null, null, null, 120]);
+    assert.deepEqual(brokenRow!.trend, [100, null, null, null, null, null, null]);
+  });
+
+  it('should start the trend at the first usable year when 2019 is missing', () => {
+    const late = counter('late', [...yearOf(2022, 500), ...yearOf(2023, 600), ...yearOf(2025, 750)]);
+    const row = computeCounterDetails([healthy, late]).rows.find((candidate) => candidate.name === 'late')!;
+
+    assert.deepEqual(row.trend, [null, null, null, 100, 120, null, 150]);
+  });
 });
