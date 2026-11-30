@@ -35,16 +35,18 @@
     <ClientOnly>
       <highcharts :options="chartOptions" />
     </ClientOnly>
+    <ChartPartialDataLegend v-if="hasPartialData" variant="band" label="Données vélo partielles" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { partialPlotBands } from '~/composables/useCounterIncidents';
 import { integerQueryParam, useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 import { addShareChartIcons, destroyChartIcons } from '~/helpers/chartIcons';
 
 const props = defineProps<{
   name: string;
-  data: { month: string; veloCount: number; voitureCount: number }[];
+  data: { month: string; veloCount: number; voitureCount: number; veloPartial?: boolean }[];
   syncUrl?: boolean;
 }>();
 
@@ -73,13 +75,19 @@ function toPct(velo: number, voiture: number) {
   };
 }
 
+const recentMonths = computed(() =>
+  props.data
+    .slice()
+    .sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime())
+    .slice(-selectedYearCount.value * 12),
+);
+const hasPartialData = computed(() =>
+  (mode.value === 'monthly' ? recentMonths.value : props.data).some((item) => item.veloPartial),
+);
+
 const chartOptions = computed(() => {
   if (mode.value === 'monthly') {
-    const monthCount = selectedYearCount.value * 12;
-    const recent = props.data
-      .slice()
-      .sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime())
-      .slice(-monthCount);
+    const recent = recentMonths.value;
 
     const categories = recent.map((item) =>
       new Date(item.month).toLocaleString('fr-FR', { month: 'short', year: '2-digit' }),
@@ -92,22 +100,24 @@ const chartOptions = computed(() => {
       pctData.map((d) => d.voiturePct),
       `Répartition mensuelle - ${props.name}`,
       'monthly',
+      recent.map((item) => !!item.veloPartial),
     );
   }
 
   const yearlyData = props.data.reduce(
     (acc, item) => {
       const year = new Date(item.month).getFullYear();
-      if (!acc[year]) acc[year] = { velo: 0, voiture: 0 };
+      if (!acc[year]) acc[year] = { velo: 0, voiture: 0, partial: false };
       acc[year].velo += item.veloCount;
       acc[year].voiture += item.voitureCount;
+      acc[year].partial ||= !!item.veloPartial;
       return acc;
     },
-    {} as Record<number, { velo: number; voiture: number }>,
+    {} as Record<number, { velo: number; voiture: number; partial: boolean }>,
   );
 
   const sorted = Object.entries(yearlyData)
-    .map(([year, { velo, voiture }]) => ({ year: parseInt(year), ...toPct(velo, voiture) }))
+    .map(([year, { velo, voiture, partial }]) => ({ year: parseInt(year), partial, ...toPct(velo, voiture) }))
     .sort((a, b) => a.year - b.year);
 
   return buildChart(
@@ -116,6 +126,7 @@ const chartOptions = computed(() => {
     sorted.map((d) => d.voiturePct),
     `Répartition annuelle - ${props.name}`,
     'yearly',
+    sorted.map((d) => d.partial),
   );
 });
 
@@ -125,6 +136,7 @@ function buildChart(
   voiturePct: number[],
   title: string,
   chartMode: 'monthly' | 'yearly',
+  partial: boolean[],
 ) {
   return {
     chart: {
@@ -142,6 +154,7 @@ function buildChart(
     xAxis: {
       categories,
       labels: { autoRotation: [-45], style: { fontSize: '10px' } },
+      plotBands: partialPlotBands(partial),
     },
     yAxis: {
       min: 0,

@@ -7,13 +7,17 @@
       Chaque barre représente le total des passages de {{ rollingStartMonthLabel }} à {{ latestMonthLabel }} (12 mois
       glissants).
     </p>
+    <ChartPartialDataLegend v-if="hasPartialData" label="Données vélo partielles" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { VELO_COLOR } from '~/composables/useCounterDetailedStats';
+import { partialColumnStyle } from '~/composables/useCounterIncidents';
+
 const props = defineProps<{
   name: string;
-  data: { month: string; veloCount: number; voitureCount: number }[];
+  data: { month: string; veloCount: number; voitureCount: number; veloPartial?: boolean }[];
 }>();
 
 const lastRecord = props.data[props.data.length - 1]!;
@@ -47,18 +51,23 @@ function getRollingData() {
       label: `${year - 1}/${year}`,
       velo: filtered.reduce((sum, item) => sum + item.veloCount, 0),
       voiture: filtered.reduce((sum, item) => sum + item.voitureCount, 0),
+      veloPartial: filtered.some((item) => item.veloPartial),
     };
   });
 
   return {
     categories: results.map((d) => d.label),
-    velo: results.map((d) => d.velo),
+    velo: results.map((d) => (d.veloPartial ? { y: d.velo, ...partialColumnStyle(VELO_COLOR) } : d.velo)),
     voiture: results.map((d) => d.voiture),
+    hasPartialData: results.some((d) => d.veloPartial),
   };
 }
 
+const rollingData = computed(getRollingData);
+const hasPartialData = computed(() => rollingData.value.hasPartialData);
+
 const chartOptions = computed(() => {
-  const d = getRollingData();
+  const d = rollingData.value;
 
   return {
     chart: { type: 'column', height: 400 },
@@ -72,7 +81,7 @@ const chartOptions = computed(() => {
       series: { dataLabels: { enabled: true } },
     },
     series: [
-      { name: 'Vélos', color: '#C84271', data: d.velo },
+      { name: 'Vélos', color: VELO_COLOR, data: d.velo },
       { name: 'Voitures', color: '#152B68', data: d.voiture },
     ],
     responsive: {

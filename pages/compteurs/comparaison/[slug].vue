@@ -19,7 +19,11 @@
       />
     </ClientOnly>
 
-    <CounterMaintenanceBanner :counts="veloCounter.counts" :counter="{ type: 'velo', idPdc: veloCounter.idPdc }" />
+    <CounterMaintenanceBanner
+      :counts="veloCounter.counts"
+      :counter="{ type: 'velo', idPdc: veloCounter.idPdc }"
+      :incidents="veloCounter.incidents"
+    />
 
     <p
       v-for="limitation in limitations"
@@ -103,6 +107,7 @@
 </template>
 
 <script setup lang="ts">
+import { isPartialMonth } from '~/composables/useCounterIncidents';
 import type { Count } from '~/types';
 import MapPlaceholder from '~/components/MapPlaceholder.vue';
 import { getLine, useVoiesCyclablesGeojson } from '~/composables/useVoiesCyclables';
@@ -147,6 +152,7 @@ const data = computed(() => {
         month: voitureCount.month,
         veloCount: veloCount.count,
         voitureCount: voitureCount.count,
+        veloPartial: isPartialMonth(veloCounter.value?.incidents, voitureCount.month),
       },
     ];
   });

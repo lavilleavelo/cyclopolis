@@ -81,6 +81,10 @@
       <ClientOnly>
         <highcharts :options="singleMonthChartOptions" class="mt-8" />
       </ClientOnly>
+      <ChartPartialDataLegend
+        v-if="singleMonthItems.some((item) => item.veloPartial)"
+        label="Données vélo partielles"
+      />
     </template>
 
     <!-- 36 months line chart -->
@@ -88,17 +92,24 @@
       <ClientOnly>
         <highcharts :options="monthlyChartOptions" />
       </ClientOnly>
+      <ChartPartialDataLegend
+        v-if="recentItems.some((item) => item.veloPartial)"
+        variant="band"
+        label="Données vélo partielles"
+      />
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { Listbox, ListboxButton, ListboxOptions, ListboxOption } from '@headlessui/vue';
+import { VELO_COLOR } from '~/composables/useCounterDetailedStats';
+import { partialColumnStyle, partialPlotBands } from '~/composables/useCounterIncidents';
 import { integerQueryParam, useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 
 const props = defineProps<{
   name: string;
-  data: { month: string; veloCount: number; voitureCount: number }[];
+  data: { month: string; veloCount: number; voitureCount: number; veloPartial?: boolean }[];
   syncUrl?: boolean;
 }>();
 
@@ -142,10 +153,21 @@ if (props.syncUrl) {
   });
 }
 
-const singleMonthChartOptions = computed(() => {
-  const filtered = props.data
+const singleMonthItems = computed(() =>
+  props.data
     .filter((item) => new Date(item.month).getMonth() === selectedMonth.value.value)
-    .sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
+    .sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime()),
+);
+
+const recentItems = computed(() =>
+  props.data
+    .slice()
+    .sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime())
+    .slice(-selectedYearCount.value * 12),
+);
+
+const singleMonthChartOptions = computed(() => {
+  const filtered = singleMonthItems.value;
 
   const categories = filtered.map((item) =>
     new Date(item.month).toLocaleString('fr-FR', { month: 'long', year: 'numeric' }),
@@ -165,8 +187,10 @@ const singleMonthChartOptions = computed(() => {
     series: [
       {
         name: 'Vélos',
-        color: '#C84271',
-        data: filtered.map((item) => item.veloCount),
+        color: VELO_COLOR,
+        data: filtered.map((item) =>
+          item.veloPartial ? { y: item.veloCount, ...partialColumnStyle(VELO_COLOR) } : item.veloCount,
+        ),
       },
       {
         name: 'Voitures',
@@ -189,11 +213,7 @@ const singleMonthChartOptions = computed(() => {
 });
 
 const monthlyChartOptions = computed(() => {
-  const monthCount = selectedYearCount.value * 12;
-  const recent = props.data
-    .slice()
-    .sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime())
-    .slice(-monthCount);
+  const recent = recentItems.value;
 
   const categories = recent.map((item) =>
     new Date(item.month).toLocaleString('fr-FR', { month: 'short', year: '2-digit' }),
@@ -206,6 +226,7 @@ const monthlyChartOptions = computed(() => {
     xAxis: {
       categories,
       labels: { autoRotation: [-45], style: { fontSize: '10px' } },
+      plotBands: partialPlotBands(recent.map((item) => !!item.veloPartial)),
     },
     yAxis: { min: 0, title: { text: 'Passages' } },
     tooltip: { shared: true, crosshairs: true, valueSuffix: ' passages' },
