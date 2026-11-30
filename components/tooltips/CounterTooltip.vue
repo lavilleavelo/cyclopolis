@@ -91,11 +91,17 @@
           title="Record du mois"
         />
       </div>
+
+      <div v-if="isPartial" class="py-1 bg-amber-50 text-center text-xs text-amber-700">
+        <Icon name="mdi:wrench" class="align-text-bottom text-amber-600" />
+        {{ isComparaison ? 'Données vélo partielles' : 'Données partielles' }}
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { hasPartialMonth } from '~/composables/useCounterIncidents';
 import type { CompteurFeature } from '~/types';
 
 const { feature } = defineProps<{
@@ -158,6 +164,14 @@ function navigate(offset: number) {
     yearIndex.value = Math.max(0, Math.min(years.value.length - 1, yearIndex.value + offset));
   }
 }
+
+const isPartial = computed(() => {
+  const months = mode.value === 'monthly' ? [counts[monthIndex.value]] : (years.value[yearIndex.value]?.months ?? []);
+  return hasPartialMonth(
+    feature.properties.incidents,
+    months.flatMap((entry) => (entry ? [entry.month] : [])),
+  );
+});
 
 const displayDate = computed(() => {
   if (mode.value === 'monthly') {

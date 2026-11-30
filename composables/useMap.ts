@@ -1180,7 +1180,10 @@ export const useMap = ({
     type,
     isMixed = false,
   }: {
-    counters: Pick<Collections['compteurs'], 'name' | 'path' | 'counts' | 'coordinates'>[] | null;
+    counters:
+      | (Pick<Collections['compteurs'], 'name' | 'path' | 'counts' | 'coordinates'> &
+          Partial<Pick<Collections['compteurs'], 'incidents'>>)[]
+      | null;
     type: 'compteur-velo' | 'compteur-voiture' | 'compteur-comparaison';
     isMixed?: boolean;
   }): CompteurFeature[] {
@@ -1199,6 +1202,7 @@ export const useMap = ({
         isMixed,
         name: counter.name,
         link: counter.path,
+        incidents: counter.incidents,
         counts: counter.counts || [],
       },
       geometry: {
