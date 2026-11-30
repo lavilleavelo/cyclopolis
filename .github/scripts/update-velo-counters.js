@@ -8,7 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const dayjs = require('dayjs');
-const { analyzeCounter, mergeIncidents, findRevisedMonths } = require('./counter-incidents');
+const { analyzeCounter, estimateMissingCounts, mergeIncidents, findRevisedMonths } = require('./counter-incidents');
 const { FLOWS_DIRECTORY, updateFlowHistory, formatFlowRevisions } = require('./counter-flows');
 dayjs().format();
 
@@ -74,8 +74,12 @@ async function updateCounter({ tracked, allCounters, flowLabels, failures, resul
     const data = isGrandLyon
       ? await getGrandLyonData(trackCounter.idPdc)
       : await getEcoCounterData({ idPdc: trackCounter.idPdc, flows: counter.flows });
-    const { counts, incidents: detectedIncidents } = analyzeCounter(data);
-    const incidents = mergeIncidents(trackCounter.incidents, detectedIncidents);
+    const { counts: measuredCounts, incidents: detectedIncidents } = analyzeCounter(data);
+    const { counts, incidents } = estimateMissingCounts({
+      channels: data.channels,
+      counts: measuredCounts,
+      incidents: mergeIncidents(trackCounter.incidents, detectedIncidents),
+    });
     const { counts: previousCounts, incidents: previousIncidents = [], ...properties } = trackCounter;
     updateFile({ file, counter: { ...properties, ...(incidents.length > 0 ? { incidents } : {}), counts } });
     results.push({
@@ -286,7 +290,7 @@ function writeReport(results) {
       '',
       ...openIncidents,
       '',
-      'Dans le fichier du compteur, `"ignored": true` sur un incident écarte une fausse alerte et un champ `"message"` remplace le texte du bandeau.',
+      'Dans le fichier du compteur, `"ignored": true` sur un incident écarte une fausse alerte, `"estimate": "off"` retire son estimation et un champ `"message"` remplace le texte du bandeau.',
     );
   }
 
