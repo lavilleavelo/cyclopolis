@@ -23,7 +23,8 @@
       "channels": [
         "102043598"
       ],
-      "share": 0.43
+      "share": 0.43,
+      "estimate": "single-sensor"
     },
     {
       "type": "outage",
@@ -250,15 +251,18 @@
     },
     {
       "month": "2022-08-01",
-      "count": 48455
+      "count": 48455,
+      "estimated": 17361
     },
     {
       "month": "2022-09-01",
-      "count": 69033
+      "count": 69033,
+      "estimated": 34189
     },
     {
       "month": "2022-10-01",
-      "count": 100059
+      "count": 100059,
+      "estimated": 43145
     },
     {
       "month": "2022-11-01",

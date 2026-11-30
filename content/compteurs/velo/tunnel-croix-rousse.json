@@ -27,7 +27,8 @@
         "353243418",
         "353243423"
       ],
-      "share": 0.54
+      "share": 0.54,
+      "estimate": "single-sensor"
     },
     {
       "type": "outage",
@@ -462,67 +463,83 @@
     },
     {
       "month": "2025-02-01",
-      "count": 68850
+      "count": 68850,
+      "estimated": 51963
     },
     {
       "month": "2025-03-01",
-      "count": 83097
+      "count": 83097,
+      "estimated": 64843
     },
     {
       "month": "2025-04-01",
-      "count": 89646
+      "count": 89646,
+      "estimated": 69671
     },
     {
       "month": "2025-05-01",
-      "count": 92611
+      "count": 92611,
+      "estimated": 72599
     },
     {
       "month": "2025-06-01",
-      "count": 102069
+      "count": 102069,
+      "estimated": 77105
     },
     {
       "month": "2025-07-01",
-      "count": 99928
+      "count": 99928,
+      "estimated": 71460
     },
     {
       "month": "2025-08-01",
-      "count": 72080
+      "count": 72080,
+      "estimated": 48433
     },
     {
       "month": "2025-09-01",
-      "count": 108374
+      "count": 108374,
+      "estimated": 81111
     },
     {
       "month": "2025-10-01",
-      "count": 100574
+      "count": 100574,
+      "estimated": 71849
     },
     {
       "month": "2025-11-01",
-      "count": 81229
+      "count": 81229,
+      "estimated": 59294
     },
     {
       "month": "2025-12-01",
-      "count": 72588
+      "count": 72588,
+      "estimated": 51288
     },
     {
       "month": "2026-01-01",
-      "count": 74391
+      "count": 74391,
+      "estimated": 56448
     },
     {
       "month": "2026-02-01",
-      "count": 73185
+      "count": 73185,
+      "estimated": 53726
     },
     {
       "month": "2026-03-01",
-      "count": 82472
+      "count": 82472,
+      "estimated": 75897
     },
     {
       "month": "2026-04-01",
-      "count": 99145
+      "count": 99145,
+      "estimated": 78806
     },
     {
       "month": "2026-05-01",
-      "count": 86863
+      "count": 86863,
+      "estimated": 66783
     },
     {
       "month": "2026-06-01",
@@ -534,15 +551,18 @@
     },
     {
       "month": "2026-08-01",
-      "count": 83668
+      "count": 83668,
+      "estimated": 56166
     },
     {
       "month": "2026-09-01",
-      "count": 123344
+      "count": 123344,
+      "estimated": 88389
     },
     {
       "month": "2026-10-01",
-      "count": 104663
+      "count": 104663,
+      "estimated": 68725
     }
   ]
 }
