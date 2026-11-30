@@ -6,11 +6,13 @@
     <ClientOnly>
       <highcharts :options="chartOptions" />
     </ClientOnly>
+    <ChartPartialDataLegend v-if="hasPartialData" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useChartDisplayMode } from '~/composables/useChartDisplayMode';
+import { isPartialMonth, partialColumnStyle } from '~/composables/useCounterIncidents';
 import type { Count } from '~/types';
 
 const props = defineProps({
@@ -23,6 +25,7 @@ const props = defineProps({
 const mode = useChartDisplayMode();
 
 const counts: Count[] = props.data.counts;
+const hasPartialData = counts.some((c) => isPartialMonth(props.data.incidents, c.month));
 
 function daysInMonthOf(monthIso: string): number {
   const d = new Date(monthIso);
@@ -67,12 +70,10 @@ const chartOptions = computed(() => {
       {
         type: 'column',
         name: yLabel,
-        data: values.map((y) => {
-          if (y === max && y > 0) {
-            return { y, color: props.maxColor };
-          }
-
-          return { y, color: props.color };
+        data: values.map((y, index) => {
+          const color = y === max && y > 0 ? props.maxColor : props.color;
+          const isPartial = isPartialMonth(props.data.incidents, sorted[index]!.month);
+          return { y, color, ...(isPartial ? partialColumnStyle(color) : {}) };
         }),
       },
     ],
