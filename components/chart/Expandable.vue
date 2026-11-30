@@ -75,6 +75,7 @@ const enlargedOptions = computed(() => ({
   ...props.chartAttrs.options,
   chart: {
     ...props.chartAttrs.options?.chart,
+    events: { ...props.chartAttrs.options?.chart?.events, load: undefined },
     height: Math.max(MIN_ENLARGED_HEIGHT, Math.round(window.innerHeight * ENLARGED_HEIGHT_RATIO)),
   },
 }));
