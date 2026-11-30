@@ -98,6 +98,7 @@ import MapPlaceholder from '~/components/MapPlaceholder.vue';
 import { provideChartSource } from '~/composables/useChartCredits';
 import { useChartDisplayMode } from '~/composables/useChartDisplayMode';
 import { buildCounterStats } from '~/composables/useCounterStats';
+import { useEstimateDisplay } from '~/composables/useEstimateDisplay';
 import { useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 import { provideTestCounter } from '~/composables/useTestCounter';
 import { getLine, useVoiesCyclablesGeojson } from '~/composables/useVoiesCyclables';
@@ -152,7 +153,10 @@ const features = computed(() => {
   return [...vlFeatures, ...counterFeatures];
 });
 
-const counterStats = computed(() => buildCounterStats(counter.value?.counts ?? [], 'vélos', counter.value?.incidents));
+const showEstimates = useEstimateDisplay();
+const counterStats = computed(() =>
+  buildCounterStats(counter.value?.counts ?? [], 'vélos', counter.value?.incidents, showEstimates.value),
+);
 
 const PAGE_TITLE = `Compteur vélo ${counter.value.name}${counter.value.arrondissement ? ` (${counter.value.arrondissement})` : ''} | Cyclopolis`;
 const DESCRIPTION = `Compteur vélo ${counter.value.name}${counter.value.arrondissement ? ` à ${counter.value.arrondissement}` : ''}. ${counterStats.value.summarySentence} Suivez l'évolution de la fréquentation cycliste mois par mois et année par année.`;

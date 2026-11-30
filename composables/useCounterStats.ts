@@ -1,4 +1,4 @@
-import { hasPartialMonth, isPartialMonth, type CounterIncident } from '~/composables/useCounterIncidents';
+import { isUnestimatedMonth, summarizeCounts, type CounterIncident } from '~/composables/useCounterIncidents';
 import type { Count } from '~/types';
 
 const MAX_GROWTH_YEARS = 6;
@@ -12,9 +12,11 @@ export type CounterStats = {
   firstMonthLabel: string;
   latestMonthLabel: string;
   latestMonthDailyAverage: number;
+  latestMonthEstimatedDaily: number;
   latestMonthCount: number;
   isLatestMonthPartial: boolean;
   twelveMonthAverageDaily: number;
+  twelveMonthEstimatedDaily: number;
   isTwelveMonthPartial: boolean;
   bestMonthLabel: string;
   bestMonthDailyAverage: number;
@@ -26,6 +28,7 @@ export type CounterStats = {
   growthRefTotal: number | null;
   growthRecentRangeLabel: string | null;
   growthRefRangeLabel: string | null;
+  growthIncludesEstimate: boolean;
   unitLabel: string;
   summarySentence: string;
 };
@@ -49,6 +52,7 @@ export function buildCounterStats(
   counts: Count[],
   unitLabel = 'passages',
   incidents?: CounterIncident[] | null,
+  showEstimates = true,
 ): CounterStats {
   if (counts.length === 0) {
     return {
@@ -56,9 +60,11 @@ export function buildCounterStats(
       firstMonthLabel: '',
       latestMonthLabel: '',
       latestMonthDailyAverage: 0,
+      latestMonthEstimatedDaily: 0,
       latestMonthCount: 0,
       isLatestMonthPartial: false,
       twelveMonthAverageDaily: 0,
+      twelveMonthEstimatedDaily: 0,
       isTwelveMonthPartial: false,
       bestMonthLabel: '',
       bestMonthDailyAverage: 0,
@@ -70,6 +76,7 @@ export function buildCounterStats(
       growthRefTotal: null,
       growthRecentRangeLabel: null,
       growthRefRangeLabel: null,
+      growthIncludesEstimate: false,
       unitLabel,
       summarySentence: '',
     };
@@ -79,12 +86,14 @@ export function buildCounterStats(
   const totalSinceStart = sorted.reduce((acc, c) => acc + c.count, 0);
   const firstMonth = sorted[0]!;
   const latestMonth = sorted[sorted.length - 1]!;
-  const latestMonthDailyAverage = latestMonth.count / daysInMonthOf(latestMonth.month);
+  const latestMonthDays = daysInMonthOf(latestMonth.month);
+  const latestMonthEstimatedDaily = (showEstimates ? (latestMonth.estimated ?? 0) : 0) / latestMonthDays;
+  const latestMonthDailyAverage = latestMonth.count / latestMonthDays + latestMonthEstimatedDaily;
 
-  const last12 = sorted.slice(-12);
-  const last12Total = last12.reduce((acc, c) => acc + c.count, 0);
-  const last12Days = last12.reduce((acc, c) => acc + daysInMonthOf(c.month), 0);
-  const twelveMonthAverageDaily = last12Days > 0 ? last12Total / last12Days : 0;
+  const last12 = summarizeCounts(incidents, sorted.slice(-12), showEstimates);
+  const last12Days = sorted.slice(-12).reduce((acc, c) => acc + daysInMonthOf(c.month), 0);
+  const twelveMonthEstimatedDaily = last12Days > 0 ? last12.estimated / last12Days : 0;
+  const twelveMonthAverageDaily = last12Days > 0 ? (last12.measured + last12.estimated) / last12Days : 0;
 
   const dailyAverages = sorted.map((c) => ({
     iso: c.month,
@@ -92,10 +101,14 @@ export function buildCounterStats(
   }));
   const best = dailyAverages.reduce((acc, cur) => (cur.daily > acc.daily ? cur : acc), dailyAverages[0]!);
 
-  const growth = computeGrowth(sorted, incidents);
+  const growth = computeGrowth(sorted, incidents, showEstimates);
 
+  const estimatedPart =
+    Math.round(twelveMonthEstimatedDaily) > 0
+      ? `, dont ${formatNumber(twelveMonthEstimatedDaily)} estimés pour des capteurs en panne`
+      : '';
   const summaryParts = [
-    `En moyenne ${formatNumber(twelveMonthAverageDaily)} ${unitLabel} par jour sur les 12 derniers mois.`,
+    `En moyenne ${formatNumber(twelveMonthAverageDaily)} ${unitLabel} par jour sur les 12 derniers mois${estimatedPart}.`,
   ];
 
   if (growth.growthPercent !== null && growth.growthFromYear !== null && growth.growthToYear !== null) {
@@ -112,13 +125,12 @@ export function buildCounterStats(
     firstMonthLabel: formatMonthLabel(firstMonth.month),
     latestMonthLabel: formatMonthLabel(latestMonth.month),
     latestMonthDailyAverage,
+    latestMonthEstimatedDaily,
     latestMonthCount: latestMonth.count,
-    isLatestMonthPartial: isPartialMonth(incidents, latestMonth.month),
+    isLatestMonthPartial: isUnestimatedMonth(incidents, latestMonth, showEstimates),
     twelveMonthAverageDaily,
-    isTwelveMonthPartial: hasPartialMonth(
-      incidents,
-      last12.map((c) => c.month),
-    ),
+    twelveMonthEstimatedDaily,
+    isTwelveMonthPartial: last12.partial,
     bestMonthLabel: formatMonthLabel(best.iso),
     bestMonthDailyAverage: best.daily,
     growthYears: growth.growthYears,
@@ -129,6 +141,7 @@ export function buildCounterStats(
     growthRefTotal: growth.growthRefTotal,
     growthRecentRangeLabel: growth.growthRecentRangeLabel,
     growthRefRangeLabel: growth.growthRefRangeLabel,
+    growthIncludesEstimate: growth.growthIncludesEstimate,
     unitLabel,
     summarySentence,
   };
@@ -143,22 +156,16 @@ function totalForWindow(
   sortedCounts: Count[],
   startMonthIdx: number,
   endMonthIdx: number,
-  incidents?: CounterIncident[] | null,
-): { total: number; matched: number; partial: boolean } {
-  let total = 0;
-  let matched = 0;
-  let partial = false;
-
-  for (const c of sortedCounts) {
+  incidents: CounterIncident[] | null | undefined,
+  showEstimates: boolean,
+): { total: number; matched: number; partial: boolean; estimated: number } {
+  const window = sortedCounts.filter((c) => {
     const idx = monthIndexOf(c.month);
-    if (idx >= startMonthIdx && idx <= endMonthIdx) {
-      total += c.count;
-      matched += 1;
-      partial ||= isPartialMonth(incidents, c.month);
-    }
-  }
+    return idx >= startMonthIdx && idx <= endMonthIdx;
+  });
+  const { measured, estimated, partial } = summarizeCounts(incidents, window, showEstimates);
 
-  return { total, matched, partial };
+  return { total: measured + estimated, matched: window.length, partial, estimated };
 }
 
 function emptyGrowth() {
@@ -171,6 +178,7 @@ function emptyGrowth() {
     growthRefTotal: null,
     growthRecentRangeLabel: null,
     growthRefRangeLabel: null,
+    growthIncludesEstimate: false,
   };
 }
 
@@ -192,7 +200,8 @@ function rangeLabelFromMonthIdx(startIdx: number, endIdx: number): string {
 
 function computeGrowth(
   sortedCounts: Count[],
-  incidents?: CounterIncident[] | null,
+  incidents: CounterIncident[] | null | undefined,
+  showEstimates: boolean,
 ): {
   growthYears: number;
   growthPercent: number | null;
@@ -202,6 +211,7 @@ function computeGrowth(
   growthRefTotal: number | null;
   growthRecentRangeLabel: string | null;
   growthRefRangeLabel: string | null;
+  growthIncludesEstimate: boolean;
 } {
   if (sortedCounts.length < 13) {
     return emptyGrowth();
@@ -212,7 +222,7 @@ function computeGrowth(
   const latestYear = new Date(latest.month).getUTCFullYear();
   const recentStartIdx = latestIdx - 11;
 
-  const recent = totalForWindow(sortedCounts, recentStartIdx, latestIdx, incidents);
+  const recent = totalForWindow(sortedCounts, recentStartIdx, latestIdx, incidents, showEstimates);
   if (recent.matched < 12 || recent.total === 0 || recent.partial) {
     return emptyGrowth();
   }
@@ -234,7 +244,7 @@ function computeGrowth(
       continue;
     }
 
-    const ref = totalForWindow(sortedCounts, refStartIdx, refEndIdx, incidents);
+    const ref = totalForWindow(sortedCounts, refStartIdx, refEndIdx, incidents, showEstimates);
     if (ref.matched < 12 || ref.total === 0 || ref.partial) {
       continue;
     }
@@ -249,6 +259,7 @@ function computeGrowth(
       growthRefTotal: ref.total,
       growthRecentRangeLabel: rangeLabelFromMonthIdx(recentStartIdx, latestIdx),
       growthRefRangeLabel: rangeLabelFromMonthIdx(refStartIdx, refEndIdx),
+      growthIncludesEstimate: recent.estimated + ref.estimated > 0,
     };
   }
 
