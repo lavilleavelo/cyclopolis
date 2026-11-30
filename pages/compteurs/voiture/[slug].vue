@@ -77,11 +77,13 @@
 
 <script setup>
 import MapPlaceholder from '~/components/MapPlaceholder.vue';
+import { provideChartSource } from '~/composables/useChartCredits';
 import { useChartDisplayMode } from '~/composables/useChartDisplayMode';
 import { buildCounterStats } from '~/composables/useCounterStats';
 import { useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 
 const { path } = useRoute();
+provideChartSource('Cerema');
 useQueryParam('vue', useChartDisplayMode(), valuesQueryParam({ total: 'total', jour: 'daily' }));
 const { withoutTrailingSlash } = useUrl();
 const { getCompteursFeatures } = useMap();
