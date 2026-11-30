@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const dayjs = require('dayjs');
 const { analyzeCounter, mergeIncidents, findRevisedMonths } = require('./counter-incidents');
+const { updateFlowHistory } = require('./counter-flows');
 dayjs().format();
 
 const CONCURRENCY = 4;
@@ -28,12 +29,13 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
   const startedAt = Date.now();
   const allCounters = await getAllCounters();
   const trackedCounters = getTrackedCounters();
+  const flowLabels = await getFlowLabels();
   const failures = [];
   const results = [];
 
   for (let i = 0; i < trackedCounters.length; i += CONCURRENCY) {
     const batch = trackedCounters.slice(i, i + CONCURRENCY);
-    await Promise.all(batch.map((tracked) => updateCounter({ tracked, allCounters, failures, results })));
+    await Promise.all(batch.map((tracked) => updateCounter({ tracked, allCounters, flowLabels, failures, results })));
   }
 
   const untrackedCounters = allCounters.filter(
@@ -59,7 +61,7 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
   }
 })();
 
-async function updateCounter({ tracked, allCounters, failures, results }) {
+async function updateCounter({ tracked, allCounters, flowLabels, failures, results }) {
   const { file, counter: trackCounter } = tracked;
   const isGrandLyon = trackCounter.source === 'grand-lyon';
   const counter = allCounters.find((c) => c.idPdc === trackCounter.idPdc);
@@ -81,6 +83,12 @@ async function updateCounter({ tracked, allCounters, failures, results }) {
       incidents,
       previousIncidents,
       revisedMonths: findRevisedMonths(previousCounts, counts),
+      flowRevisions: updateFlowHistory({
+        file,
+        idPdc: trackCounter.idPdc,
+        channels: data.channels,
+        labels: flowLabels,
+      }),
     });
     console.log(`<<<<<<< ${trackCounter.name} >>>>>>>`);
   } catch (error) {
@@ -102,6 +110,21 @@ async function getAllCounters() {
   } else {
     console.error('[getAllCounters] An error happened while fetching counters');
     process.exit(1);
+  }
+}
+
+async function getFlowLabels() {
+  try {
+    const { values } = await fetchJson(`${GRAND_LYON_CHANNELS_URL}?maxfeatures=-1&start=1`);
+    return new Map(
+      values.map((channel) => [
+        channel.channel_id,
+        { direction: channel.provider_direction_code, name: channel.provider_direction_name },
+      ]),
+    );
+  } catch (error) {
+    console.warn(`[getFlowLabels] flow labels unavailable, keeping the stored ones (${error.message})`);
+    return null;
   }
 }
 
