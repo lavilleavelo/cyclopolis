@@ -39,15 +39,17 @@
       Chaque point représente le total des passages de {{ rollingStartMonthLabel }} à {{ latestMonthLabel }} (12 mois
       glissants).
     </p>
+    <ChartPartialDataLegend v-if="hasPartialData" variant="band" label="Données vélo partielles" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { partialPlotBands } from '~/composables/useCounterIncidents';
 import { integerQueryParam, useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 
 const props = defineProps<{
   name: string;
-  data: { month: string; veloCount: number; voitureCount: number }[];
+  data: { month: string; veloCount: number; voitureCount: number; veloPartial?: boolean }[];
   syncUrl?: boolean;
 }>();
 
@@ -87,6 +89,7 @@ function getMonthlyData() {
     categories: recent.map((item) => new Date(item.month).toLocaleString('fr-FR', { month: 'short', year: '2-digit' })),
     velo: recent.map((item) => item.veloCount),
     voiture: recent.map((item) => item.voitureCount),
+    partial: recent.map((item) => !!item.veloPartial),
     rotateLabels: true,
   };
 }
@@ -112,6 +115,7 @@ function getRollingData() {
       label: `${year - 1}/${year}`,
       velo: filtered.reduce((sum, item) => sum + item.veloCount, 0),
       voiture: filtered.reduce((sum, item) => sum + item.voitureCount, 0),
+      partial: filtered.some((item) => item.veloPartial),
     };
   });
 
@@ -119,12 +123,16 @@ function getRollingData() {
     categories: results.map((d) => d.label),
     velo: results.map((d) => d.velo),
     voiture: results.map((d) => d.voiture),
+    partial: results.map((d) => d.partial),
     rotateLabels: false,
   };
 }
 
+const chartData = computed(() => (mode.value === 'monthly' ? getMonthlyData() : getRollingData()));
+const hasPartialData = computed(() => chartData.value.partial.some(Boolean));
+
 const chartOptions = computed(() => {
-  const d = mode.value === 'monthly' ? getMonthlyData() : getRollingData();
+  const d = chartData.value;
 
   const titleSuffix =
     mode.value === 'monthly'
@@ -138,6 +146,7 @@ const chartOptions = computed(() => {
     xAxis: {
       categories: d.categories,
       labels: { autoRotation: [-45], style: { fontSize: '10px' } },
+      plotBands: partialPlotBands(d.partial),
     },
     yAxis: { min: 0, title: { text: 'Passages' } },
     tooltip: { shared: true, valueSuffix: ' passages' },
