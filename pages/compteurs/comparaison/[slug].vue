@@ -107,12 +107,14 @@
 </template>
 
 <script setup lang="ts">
+import { provideChartSource } from '~/composables/useChartCredits';
 import { isPartialMonth } from '~/composables/useCounterIncidents';
 import type { Count } from '~/types';
 import MapPlaceholder from '~/components/MapPlaceholder.vue';
 import { getLine, useVoiesCyclablesGeojson } from '~/composables/useVoiesCyclables';
 
 const { params } = useRoute();
+provideChartSource('Eco-Counter (vélos) et Cerema (voitures)');
 const { geojsons: vlGeojsons } = await useVoiesCyclablesGeojson();
 
 const { data: veloCounter } = await useAsyncData(`/compteurs/velo/${params.slug}`, () => {
