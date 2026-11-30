@@ -10,6 +10,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         import('highcharts'),
         import('highcharts-vue'),
       ]);
+      await import('highcharts/modules/pattern-fill');
       Highcharts.setOptions({ palette: { colorScheme: 'light' } });
       const Chart = HighchartsVue.Chart ?? HighchartsVue.default.Chart;
 

@@ -62,11 +62,18 @@
         <highcharts :options="multiYearChartOptions" class="mt-4" />
       </ClientOnly>
     </template>
+    <ChartPartialDataLegend v-if="hasPartialData" :variant="activeMode === 'single' ? 'column' : 'line'" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useChartDisplayMode } from '~/composables/useChartDisplayMode';
+import {
+  isPartialMonth,
+  partialColumnStyle,
+  partialLineZones,
+  partialMarkerStyle,
+} from '~/composables/useCounterIncidents';
 import { integerQueryParam, useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 import type { Count } from '~/types';
 
@@ -109,6 +116,7 @@ const months = [
 const monthLabels = months.map((m) => m.name);
 
 const counts: Count[] = props.data.counts;
+const isPartial = (count: Count) => isPartialMonth(props.data.incidents, count.month);
 const allYears = [...new Set(counts.map((item: Count) => new Date(item.month).getFullYear()))].sort();
 const hasMonthComparison = new Set(counts.map((item: Count) => new Date(item.month).getMonth())).size < counts.length;
 
@@ -148,6 +156,15 @@ const singleMonthYears = computed(() => {
   );
 });
 
+const hasPartialData = computed(() => {
+  if (activeMode.value === 'single') {
+    return singleMonthCounts.value.some(isPartial);
+  }
+
+  const displayYears = allYears.slice(-selectedYearCount.value);
+  return counts.some((count: Count) => displayYears.includes(new Date(count.month).getFullYear()) && isPartial(count));
+});
+
 const singleMonthChartOptions = computed(() => {
   const isDaily = displayMode.value === 'daily';
   const values = singleMonthCounts.value.map((count: Count) => valueFor(count));
@@ -170,9 +187,10 @@ const singleMonthChartOptions = computed(() => {
     series: [
       {
         name: isDaily ? 'passages/jour' : 'fréquentation',
-        data: values.map((y: number) => {
+        data: values.map((y: number, index: number) => {
           const color = y === max ? '#C84271' : '#152B68';
-          return { y, color, dataLabels: { color } };
+          const partialStyle = isPartial(singleMonthCounts.value[index]!) ? partialColumnStyle(color) : {};
+          return { y, color, dataLabels: { color }, ...partialStyle };
         }),
       },
     ],
@@ -202,20 +220,23 @@ const multiYearChartOptions = computed(() => {
     .reverse()
     .map((year, index) => {
       const yearCounts = counts.filter((item: Count) => new Date(item.month).getFullYear() === year);
+      const monthCounts = monthLabels.map((_, monthIndex) =>
+        yearCounts.find((item: Count) => new Date(item.month).getMonth() === monthIndex),
+      );
 
-      const data = monthLabels.map((_, monthIndex) => {
-        const found = yearCounts.find((item: Count) => new Date(item.month).getMonth() === monthIndex);
+      const data = monthCounts.map((found) => {
         if (!found) {
           return null;
         }
 
-        return valueFor(found);
+        return isPartial(found) ? { y: valueFor(found), ...partialMarkerStyle() } : valueFor(found);
       });
 
       return {
         name: String(year),
         data,
         color: yearColors[index % yearColors.length],
+        ...partialLineZones(monthCounts.map((found) => found !== undefined && isPartial(found))),
         lineWidth: index === 0 ? 3 : 2,
         marker: { radius: index === 0 ? 4 : 3 },
         opacity: index > 3 ? 0.5 : 1,

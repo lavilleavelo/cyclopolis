@@ -40,11 +40,13 @@
       Chaque barre représente le total des passages de {{ rollingStartMonthLabel }} à {{ latestMonthLabel }} (12 mois
       glissants).
     </p>
+    <ChartPartialDataLegend v-if="hasPartialData" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useChartDisplayMode } from '~/composables/useChartDisplayMode';
+import { hasPartialMonth, partialColumnStyle } from '~/composables/useCounterIncidents';
 import { useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 import type { Count } from '~/types';
 
@@ -84,6 +86,33 @@ function daysInMonthOf(monthIso: string): number {
   return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
 }
 
+function summarize(matching: Count[]) {
+  return {
+    total: matching.reduce((acc: number, item: Count) => acc + item.count, 0),
+    days: matching.reduce((acc: number, item: Count) => acc + daysInMonthOf(item.month), 0),
+    partial: hasPartialMonth(
+      props.data.incidents,
+      matching.map((item: Count) => item.month),
+    ),
+  };
+}
+
+function toChartData(categories: (string | number)[], series: ReturnType<typeof summarize>[]) {
+  const values = series.map((s) =>
+    displayMode.value === 'daily' ? (s.days > 0 ? Math.round(s.total / s.days) : 0) : s.total,
+  );
+  const max = Math.max(...values);
+
+  return {
+    categories,
+    hasPartialData: series.some((s) => s.partial),
+    data: values.map((y, index) => {
+      const color = y === max && y > 0 ? '#C84271' : '#152B68';
+      return { y, color, dataLabels: { color }, ...(series[index]!.partial ? partialColumnStyle(color) : {}) };
+    }),
+  };
+}
+
 function getYtdData() {
   const series = allYears.map((year) => {
     const matching = counts.filter((item: Count) => {
@@ -91,24 +120,10 @@ function getYtdData() {
       return d.getFullYear() === year && d.getMonth() <= latestMonth;
     });
 
-    const total = matching.reduce((acc: number, item: Count) => acc + item.count, 0);
-    const days = matching.reduce((acc: number, item: Count) => acc + daysInMonthOf(item.month), 0);
-
-    return { total, days };
+    return summarize(matching);
   });
 
-  const values = series.map((s) =>
-    displayMode.value === 'daily' ? (s.days > 0 ? Math.round(s.total / s.days) : 0) : s.total,
-  );
-  const max = Math.max(...values);
-
-  return {
-    categories: allYears,
-    data: values.map((y) => {
-      const color = y === max && y > 0 ? '#C84271' : '#152B68';
-      return { y, color, dataLabels: { color } };
-    }),
-  };
+  return toChartData(allYears, series);
 }
 
 function getRollingData() {
@@ -121,27 +136,19 @@ function getRollingData() {
       return d >= startDate && d <= endDate;
     });
 
-    const total = matching.reduce((acc: number, item: Count) => acc + item.count, 0);
-    const days = matching.reduce((acc: number, item: Count) => acc + daysInMonthOf(item.month), 0);
-    return { total, days };
+    return summarize(matching);
   });
 
-  const values = series.map((s) =>
-    displayMode.value === 'daily' ? (s.days > 0 ? Math.round(s.total / s.days) : 0) : s.total,
+  return toChartData(
+    rollingYears.map((y) => `${y - 1}/${y}`),
+    series,
   );
-  const max = Math.max(...values);
-
-  return {
-    categories: rollingYears.map((y) => `${y - 1}/${y}`),
-    data: values.map((y) => {
-      const color = y === max && y > 0 ? '#C84271' : '#152B68';
-      return { y, color, dataLabels: { color } };
-    }),
-  };
 }
 
+const modeData = computed(() => (mode.value === 'ytd' ? getYtdData() : getRollingData()));
+const hasPartialData = computed(() => modeData.value.hasPartialData);
+
 const chartOptions = computed(() => {
-  const modeData = mode.value === 'ytd' ? getYtdData() : getRollingData();
   const isDaily = displayMode.value === 'daily';
   const titleSuffix = mode.value === 'ytd' ? ` (à date - janv. à ${latestMonthLabel})` : ' (12 mois glissants)';
 
@@ -150,7 +157,7 @@ const chartOptions = computed(() => {
     title: { text: `${props.title}${titleSuffix}` },
     credits: { enabled: false },
     legend: { enabled: false },
-    xAxis: { categories: modeData.categories },
+    xAxis: { categories: modeData.value.categories },
     yAxis: { min: 0, title: { text: isDaily ? 'Passages / jour' : 'Passages' } },
     tooltip: { valueSuffix: isDaily ? ' passages/jour' : ' passages' },
     plotOptions: {
@@ -164,7 +171,7 @@ const chartOptions = computed(() => {
     series: [
       {
         name: isDaily ? 'passages/jour' : 'passages',
-        data: modeData.data,
+        data: modeData.value.data,
       },
     ],
     responsive: {
