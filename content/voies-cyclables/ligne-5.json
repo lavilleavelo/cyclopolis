@@ -147,7 +147,7 @@
 				"doneAt": "15/11/2024",
 				"type": "bidirectionnelle",
 				"quality": "satisfactory",
-				"link": "/voie-lyonnaise-5#boulevard-de-luniversité"
+				"link": "/voie-lyonnaise-8#boulevard-de-luniversité"
 			},
 			"geometry": {
 				"type": "LineString",
@@ -191,7 +191,7 @@
 				"doneAt": "15/11/2024",
 				"type": "bidirectionnelle",
 				"quality": "satisfactory",
-				"link": "/voie-lyonnaise-5#branche-vers-campus-sud"
+				"link": "/voie-lyonnaise-8#branche-vers-campus-sud"
 			},
 			"geometry": {
 				"type": "LineString",
@@ -1823,7 +1823,7 @@
 				"doneAt": "31/01/2021",
 				"type": "bilaterale",
 				"quality": "satisfactory",
-				"link": "/voie-lyonnaise-5#rue-roquette"
+				"link": "/voie-lyonnaise-5#projet-porté-par-la-ville-à-vélo"
 			},
 			"geometry": {
 				"type": "LineString",
@@ -1842,7 +1842,7 @@
 				"status": "priority-2030",
 				"type": "bandes-cyclables",
 				"quality": "unsatisfactory",
-				"link": "/voie-lyonnaise-5#rue-roquette"
+				"link": "/voie-lyonnaise-5#projet-porté-par-la-ville-à-vélo"
 			},
 			"geometry": {
 				"type": "LineString",
@@ -1858,7 +1858,7 @@
 				"id": "JayrTremie-commun",
 				"line": 5,
 				"name": "Quai Jaÿr Trémie",
-				"link": "/voie-lyonnaise-5#quais-de-saône",
+				"link": "/voie-lyonnaise-5#projet-porté-par-la-ville-à-vélo",
 				"type": "voie-bus",
 				"quality": "unsatisfactory",
 				"status": "postponed"
