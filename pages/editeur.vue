@@ -21,10 +21,10 @@
             target="_blank"
             rel="noopener"
             class="hidden items-center gap-1 rounded-full px-2 py-1 text-xs text-lvv-blue-600 hover:bg-lvv-blue-100 md:inline-flex"
-            title="Votre dernière proposition sur GitHub"
+            title="Votre dernière pull request sur GitHub"
           >
             <Icon name="mdi:source-pull" class="h-4 w-4" />
-            <span class="hidden xl:inline">Ma proposition</span>
+            <span class="hidden xl:inline">Ma pull request</span>
           </a>
           <span
             v-if="savedTime"

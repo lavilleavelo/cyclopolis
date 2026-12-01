@@ -19,7 +19,7 @@
           rel="noopener"
           class="inline-flex items-center gap-1 font-medium text-lvv-blue-600 hover:underline"
         >
-          {{ result.kind === 'push' ? 'Voir la modification sur GitHub' : 'Voir la proposition sur GitHub' }}
+          {{ result.kind === 'push' ? 'Voir la modification sur GitHub' : 'Voir la pull request sur GitHub' }}
           <Icon name="mdi:open-in-new" class="h-4 w-4" />
         </a>
         <div class="pt-2">
@@ -127,13 +127,6 @@
               </p>
               <ol class="list-decimal space-y-1.5 pl-5">
                 <li>
-                  Créez un compte sur
-                  <a href="https://github.com/signup" target="_blank" rel="noopener" class="text-lvv-blue-600 underline"
-                    >github.com</a
-                  >
-                  si vous n’en avez pas.
-                </li>
-                <li>
                   <a :href="TOKEN_CREATION_URL" target="_blank" rel="noopener" class="text-lvv-blue-600 underline">
                     Ouvrez cette page de GitHub</a
                   >. La case « public_repo » est déjà cochée. Choisissez une durée de validité, puis cliquez sur «
@@ -154,7 +147,7 @@
                 </button>
               </form>
               <p class="text-xs text-gray-500">
-                Le jeton reste enregistré dans ce navigateur. Il sert uniquement à déposer vos propositions sur GitHub.
+                Le jeton reste enregistré dans ce navigateur. Il sert uniquement à créer vos pull requests sur GitHub.
                 Vous pouvez le supprimer à tout moment.
               </p>
             </div>
@@ -187,7 +180,7 @@
               </fieldset>
 
               <label v-if="targetKind === 'pull-request'" class="block">
-                <span class="font-medium text-gray-900">Titre de la proposition</span>
+                <span class="font-medium text-gray-900">Titre de la pull request</span>
                 <input v-model="title" type="text" class="mt-1 w-full rounded-md border border-gray-300 px-3 py-1.5" />
               </label>
               <label class="block">
@@ -204,7 +197,7 @@
                 <p class="font-medium text-amber-900">Quelqu’un a modifié les mêmes tronçons que vous entre-temps.</p>
                 <p>Si vous continuez, votre version remplace la sienne pour {{ conflicts.join(', ') }}.</p>
                 <div class="flex gap-2">
-                  <button type="button" :class="primaryButton" @click="send(true)">Proposer quand même</button>
+                  <button type="button" :class="primaryButton" @click="send(true)">Continuer quand même</button>
                   <button type="button" :class="secondaryButton" @click="phase = 'idle'">Annuler</button>
                 </div>
               </div>
@@ -223,7 +216,13 @@
               </div>
 
               <button v-else type="button" :class="primaryButton" @click="send(false)">
-                {{ targetKind === 'push' ? 'Publier sur la branche 2030' : 'Proposer à l’équipe' }}
+                {{
+                  targetKind === 'push'
+                    ? 'Publier sur la branche 2030'
+                    : targetKind === 'update'
+                      ? 'Ajouter à la pull request'
+                      : 'Créer la pull request'
+                }}
               </button>
             </div>
 
@@ -248,8 +247,8 @@
               Ouvrez
               <a :href="uploadUrl" target="_blank" rel="noopener" class="text-lvv-blue-600 underline">
                 le dossier des voies sur la branche 2030</a
-              >, glissez les fichiers dans la page puis cliquez sur « Propose changes ». GitHub prépare alors une
-              proposition pour l’équipe.
+              >, glissez les fichiers dans la page puis cliquez sur « Propose changes ». GitHub crée alors une pull
+              request pour l’équipe.
             </p>
           </div>
         </section>
@@ -365,14 +364,14 @@ const targetOptions = computed(() => {
   if (store.proposal.value && proposalOpen.value) {
     options.push({
       id: 'update',
-      label: 'Ajouter à ma proposition en cours',
+      label: 'Ajouter à ma pull request en cours',
       description:
-        'Ces changements rejoignent la proposition que vous avez déjà faite et que l’équipe n’a pas encore relue.',
+        'Ces changements rejoignent la pull request que vous avez déjà créée et que l’équipe n’a pas encore relue.',
     });
   }
   options.push({
     id: 'pull-request',
-    label: 'Proposer à l’équipe',
+    label: 'Créer une pull request',
     description: 'Une personne de l’équipe relit vos changements avant de les publier sur la carte 2030.',
   });
   if (viewer.value?.canPush) {
@@ -405,14 +404,14 @@ const resultTitle = computed(() => {
   if (result.value?.kind === 'push') {
     return 'Publié sur la branche 2030.';
   }
-  return result.value?.kind === 'update' ? 'Proposition mise à jour.' : 'Proposition déposée.';
+  return result.value?.kind === 'update' ? 'Pull request mise à jour.' : 'Pull request créée.';
 });
 
 const resultText = computed(() => {
   if (result.value?.kind === 'push') {
     return 'La carte 2030 affichera ces changements dès la prochaine mise à jour du site.';
   }
-  return 'Une personne de l’équipe va relire vos changements. Vous pouvez suivre la discussion sur GitHub. Si vous continuez à modifier, vous pourrez ajouter ces nouveaux changements à la même proposition.';
+  return 'Une personne de l’équipe va relire vos changements. Vous pouvez suivre la discussion sur GitHub. Si vous continuez à modifier, vous pourrez ajouter ces nouveaux changements à la même pull request.';
 });
 
 function defaultTitle(): string {

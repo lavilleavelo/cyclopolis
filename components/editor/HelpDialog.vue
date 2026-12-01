@@ -66,8 +66,8 @@
         </p>
         <p class="mt-2">
           Le bouton « Relire et proposer » ouvre une fenêtre de relecture. Elle liste les tronçons changés et montre les
-          lignes modifiées dans chaque fichier. Rien ne part tant que vous n’avez pas validé dans cette fenêtre. La
-          proposition est alors déposée sur GitHub. Une personne de l’équipe la relit, puis l’ajoute à la carte 2030.
+          lignes modifiées dans chaque fichier. Rien ne part tant que vous n’avez pas validé dans cette fenêtre. Une
+          pull request est alors créée sur GitHub. Une personne de l’équipe la relit, puis l’ajoute à la carte 2030.
           L’éditeur travaille uniquement sur la carte 2030, qui est une version de travail du site.
         </p>
       </section>
