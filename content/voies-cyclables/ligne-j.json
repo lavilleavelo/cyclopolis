@@ -76,7 +76,7 @@
 				"name": "Chemin des Hauts du Bois",
 				"status": "done",
 				"doneAt": "01/04/2020",
-				"type": "Voie Verte",
+				"type": "voie-verte",
 				"quality": "satisfactory",
 				"link": "/voie-secondaire-j"
 		},
@@ -107,7 +107,7 @@
 				"name": "Chemin des Fonts",
 				"status": "done",
 				"doneAt": "01/04/2023",
-				"type": "Voie Verte",
+				"type": "voie-verte",
 				"quality": "satisfactory",
 				"link": "/voie-secondaire-j"
 		},
@@ -131,7 +131,7 @@
 				"name": "Chemin des Pres",
 				"status": "done",
 				"doneAt": "01/04/2020",
-				"type": "Voie Verte",
+				"type": "voie-verte",
 				"quality": "satisfactory",
 				"link": "/voie-secondaire-j"
 		},
