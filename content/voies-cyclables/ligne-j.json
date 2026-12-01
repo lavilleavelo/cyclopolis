@@ -97,7 +97,7 @@
 	[4.7879118, 45.7396256],
 	[4.7884832, 45.7398117],
 	[4.7892875, 45.7400717]
-]
+				]
 
 			}
 		},
@@ -128,7 +128,7 @@
 		{
 			"type": "Feature",
 			"properties": {
-				"name": "Chemin des Prés",
+				"name": "Chemin des Pres",
 				"status": "done",
 				"doneAt": "01/04/2020",
 				"type": "Voie Verte",
@@ -178,6 +178,48 @@
 	[4.7957835, 45.7459019],
 	[4.7959943, 45.7461607],
 	[4.796013, 45.74624]]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Chemin de la Nouvelle Liasse",
+				"status": "done",
+				"doneAt": "01/04/2025",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"
+		},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+	[4.7513653, 45.8087762],
+	[4.7516957, 45.8082367],
+	[4.7519148, 45.8077936],
+	[4.7520082, 45.8077285],
+	[4.752511, 45.8076434],
+	[4.7526403, 45.8075683],
+	[4.7528486, 45.807398]
+]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Avenue de Verdun",
+				"status": "done",
+				"doneAt": "01/04/2025",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"
+		},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+	[4.7516957, 45.8082367],
+	[4.7526043, 45.808452],
+	[4.7527875, 45.8085271]
+]
 			}
 		}
 	]
