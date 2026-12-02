@@ -12,7 +12,8 @@ export default defineNuxtPlugin((nuxtApp) => {
         import('highcharts-vue'),
       ]);
       await import('highcharts/modules/pattern-fill');
-      Highcharts.setOptions({ palette: { colorScheme: 'light' } });
+      await import('highcharts/modules/exporting');
+      Highcharts.setOptions({ palette: { colorScheme: 'light' }, exporting: { enabled: false } });
       const Chart = HighchartsVue.Chart ?? HighchartsVue.default.Chart;
 
       return defineComponent({
