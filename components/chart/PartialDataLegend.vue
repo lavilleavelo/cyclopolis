@@ -11,10 +11,9 @@
       :style="{ backgroundImage: dense ? ESTIMATE_TINT : ESTIMATE_HATCH }"
     />
     <span v-if="showEstimates">
-      <span class="font-medium text-lvv-blue-600">{{ ESTIMATE_LABEL }}</span>
-      {{ estimateDetail }}
-      Nous estimons ce que les capteurs en panne auraient compté, à partir des capteurs qui fonctionnent encore. Cette
-      estimation est moins fiable quand la panne dure plus d'un an.
+      <span class="font-medium text-lvv-blue-600">{{ ESTIMATE_LABEL }}</span
+      >{{ estimateDetail }} Nous estimons ce que les capteurs en panne auraient compté, à partir des capteurs qui
+      fonctionnent encore. Cette estimation est moins fiable quand la panne dure plus d'un an.
       <button type="button" class="font-medium text-lvv-blue-600 underline" @click="showEstimates = false">
         Masquer
       </button>
@@ -80,9 +79,7 @@ const ESTIMATE_LABEL = 'Passages estimés';
 const HIDDEN_ESTIMATE_DETAIL = 'masqués. Le graphique ne montre que les passages mesurés.';
 const PARTIAL_DETAIL = '(capteurs en panne ou jours sans donnée)';
 
-const estimateDetail = computed(() =>
-  props.variant === 'line' ? '(points en losange).' : '(partie claire en haut des barres).',
-);
+const estimateDetail = computed(() => (props.variant === 'line' ? ' (points en losange).' : '.'));
 
 function estimateVariant(): ChartLegendEntry['variant'] {
   if (props.variant === 'line') {

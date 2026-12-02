@@ -7,7 +7,10 @@
       </div>
       <span>{{ credits.address }}</span>
     </div>
-    <div v-if="credits.source">Source des données : {{ credits.source }}</div>
+    <div v-if="credits.source" class="flex items-center gap-3">
+      <span>Source des données : {{ credits.source.name }}</span>
+      <img v-if="credits.source.logo" :src="credits.source.logo" alt="" class="h-8 w-auto" />
+    </div>
   </div>
 </template>
 

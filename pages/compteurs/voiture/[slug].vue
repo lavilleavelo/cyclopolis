@@ -66,7 +66,7 @@
       Les données proviennent de <a href="https://avatar.cerema.fr/cartographie" target="_blank">avatar.cerema.fr</a>.
     </p>
     <a href="https://avatar.cerema.fr/cartographie" target="_blank">
-      <img src="https://cyclopolis.lavilleavelo.org/avatar_cerema.png" alt="Logo Cerema" class="h-12" />
+      <img src="/logo-avatar-cerema.png" alt="Logo Cerema" class="h-12" />
     </a>
 
     <CounterCountPoints v-if="counter.points?.length" :points="counter.points" :ids-pdc="counter.idsPdc" />
@@ -77,13 +77,13 @@
 
 <script setup>
 import MapPlaceholder from '~/components/MapPlaceholder.vue';
-import { provideChartSource } from '~/composables/useChartCredits';
+import { AVATAR_SOURCE, provideChartSource } from '~/composables/useChartCredits';
 import { useChartDisplayMode } from '~/composables/useChartDisplayMode';
 import { buildCounterStats } from '~/composables/useCounterStats';
 import { useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 
 const { path } = useRoute();
-provideChartSource('Cerema');
+provideChartSource(AVATAR_SOURCE);
 useQueryParam('vue', useChartDisplayMode(), valuesQueryParam({ total: 'total', jour: 'daily' }));
 const { withoutTrailingSlash } = useUrl();
 const { getCompteursFeatures } = useMap();

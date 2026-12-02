@@ -36,3 +36,13 @@ export async function waitForElement(selector: string, timeout = 5000): Promise<
     }, 100);
   });
 }
+
+export function rollingYearExample(latestDate: Date) {
+  const year = latestDate.getFullYear();
+  const monthYear = (date: Date) => date.toLocaleString('fr-FR', { month: 'short', year: 'numeric' });
+  return {
+    label: `${year - 1}/${year}`,
+    from: monthYear(new Date(year - 1, latestDate.getMonth() + 1, 1)),
+    to: monthYear(latestDate),
+  };
+}

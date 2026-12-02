@@ -2,13 +2,12 @@
   <div>
     <ClientOnly>
       <highcharts :options="chartOptions">
+        <ChartNote>
+          Chaque barre couvre 12 mois ({{ rollingExample.label }} = {{ rollingExample.from }} - {{ rollingExample.to }})
+        </ChartNote>
         <ChartPartialDataLegend v-if="hasPartialData" label="Données vélo partielles" />
       </highcharts>
     </ClientOnly>
-    <p class="mt-2 text-sm text-gray-500 italic">
-      Chaque barre représente le total des passages de {{ rollingStartMonthLabel }} à {{ latestMonthLabel }} (12 mois
-      glissants).
-    </p>
   </div>
 </template>
 
@@ -16,19 +15,22 @@
 import { VELO_COLOR } from '~/composables/useCounterDetailedStats';
 import { partialColumnStyle } from '~/composables/useCounterIncidents';
 import { VELO_PARTIAL_NOTE, partialTooltipFormatter } from '~/composables/usePartialTooltip';
+import { rollingYearExample } from '~/helpers/helpers';
 
 const props = defineProps<{
   name: string;
-  data: { month: string; veloCount: number; voitureCount: number; veloPartial?: boolean }[];
+  data: {
+    month: string;
+    veloCount: number;
+    voitureCount: number;
+    veloPartial?: boolean;
+  }[];
 }>();
 
 const lastRecord = props.data[props.data.length - 1]!;
 const latestDate = new Date(lastRecord.month);
 const latestMonth = latestDate.getMonth();
-const latestMonthLabel = latestDate.toLocaleString('fr-FR', { month: 'long' });
-const rollingStartMonthLabel = new Date(latestDate.getFullYear(), latestMonth + 1, 1).toLocaleString('fr-FR', {
-  month: 'long',
-});
+const rollingExample = rollingYearExample(latestDate);
 
 const allYears = [...new Set(props.data.map((item) => new Date(item.month).getFullYear()))].sort();
 
@@ -74,9 +76,14 @@ const chartOptions = computed(() => {
 
   return {
     chart: { type: 'column', height: 400 },
-    title: { text: `Fréquentation annuelle - ${props.name} (12 mois glissants)` },
+    title: {
+      text: `Fréquentation annuelle - ${props.name} (12 mois glissants)`,
+    },
     credits: { enabled: false },
-    xAxis: { categories: d.categories, labels: { autoRotation: [-45], style: { fontSize: '10px' } } },
+    xAxis: {
+      categories: d.categories,
+      labels: { autoRotation: [-45], style: { fontSize: '10px' } },
+    },
     yAxis: { min: 0, title: { text: 'Passages' } },
     tooltip: {
       shared: true,
