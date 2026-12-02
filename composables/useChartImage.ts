@@ -1,4 +1,5 @@
 import { useChartCredits } from '~/composables/useChartCredits';
+import { provideChartLegend } from '~/composables/useChartLegend';
 import { chartImageFilename, downloadBlob, renderChartImage, type ExportableChart } from '~/helpers/chartImage';
 
 const FEEDBACK_MS = 2500;
@@ -13,6 +14,7 @@ const FEEDBACK: Partial<Record<Status, string>> = {
 
 export function useChartImage() {
   const credits = useChartCredits();
+  const legend = provideChartLegend();
   const status = ref<Status>('idle');
   const canCopy = typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function';
   let resetTimer: ReturnType<typeof setTimeout> | undefined;
@@ -42,7 +44,10 @@ export function useChartImage() {
     }
 
     run(
-      () => navigator.clipboard.write([new ClipboardItem({ 'image/png': renderChartImage(chart, credits.value) })]),
+      () =>
+        navigator.clipboard.write([
+          new ClipboardItem({ 'image/png': renderChartImage(chart, credits.value, legend()) }),
+        ]),
       'copied',
       'copyFailed',
     );
@@ -54,7 +59,7 @@ export function useChartImage() {
     }
 
     run(
-      async () => downloadBlob(await renderChartImage(chart, credits.value), chartImageFilename(chart)),
+      async () => downloadBlob(await renderChartImage(chart, credits.value, legend()), chartImageFilename(chart)),
       'idle',
       'downloadFailed',
     );

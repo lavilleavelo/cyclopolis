@@ -79,24 +79,26 @@
       </Listbox>
 
       <ClientOnly>
-        <highcharts :options="singleMonthChartOptions" class="mt-8" />
+        <highcharts :options="singleMonthChartOptions" class="mt-8">
+          <ChartPartialDataLegend
+            v-if="singleMonthItems.some((item) => item.veloPartial)"
+            label="Données vélo partielles"
+          />
+        </highcharts>
       </ClientOnly>
-      <ChartPartialDataLegend
-        v-if="singleMonthItems.some((item) => item.veloPartial)"
-        label="Données vélo partielles"
-      />
     </template>
 
     <!-- 36 months line chart -->
     <template v-else>
       <ClientOnly>
-        <highcharts :options="monthlyChartOptions" />
+        <highcharts :options="monthlyChartOptions">
+          <ChartPartialDataLegend
+            v-if="recentItems.some((item) => item.veloPartial)"
+            variant="band"
+            label="Données vélo partielles"
+          />
+        </highcharts>
       </ClientOnly>
-      <ChartPartialDataLegend
-        v-if="recentItems.some((item) => item.veloPartial)"
-        variant="band"
-        label="Données vélo partielles"
-      />
     </template>
   </div>
 </template>

@@ -5,16 +5,8 @@
         <div class="flex justify-start items-center lg:w-0 lg:flex-1">
           <NuxtLink to="/" class="flex space-x-2">
             <span class="sr-only">Cyclopolis</span>
-            <img
-              class="h-7 w-auto sm:h-8"
-              src="https://cyclopolis.lavilleavelo.org/logo-la-ville-a-velo.png"
-              :alt="`logo ${getAssoName()}`"
-            />
-            <img
-              class="h-8 w-auto sm:h-10"
-              src="https://cyclopolis.lavilleavelo.org/logo-cyclopolis-header.png"
-              alt="logo cyclopolis"
-            />
+            <img class="h-7 w-auto sm:h-8" src="/logo-la-ville-a-velo.png" :alt="`logo ${getAssoName()}`" />
+            <img class="h-8 w-auto sm:h-10" src="/logo-cyclopolis-header.png" alt="logo cyclopolis" />
           </NuxtLink>
         </div>
         <div class="-mr-2 -my-2 md:hidden flex items-center gap-1">
@@ -272,11 +264,7 @@
           <div class="pt-5 pb-6 px-5">
             <div class="flex items-center justify-between">
               <NuxtLink to="/" @click="close()">
-                <img
-                  class="h-8 w-auto"
-                  src="https://cyclopolis.lavilleavelo.org/logo-la-ville-a-velo.png"
-                  :alt="`logo ${getAssoName()}`"
-                />
+                <img class="h-8 w-auto" src="/logo-la-ville-a-velo.png" :alt="`logo ${getAssoName()}`" />
               </NuxtLink>
               <div class="-mr-2 flex items-center">
                 <SettingsPopover />

@@ -18,15 +18,14 @@ export default defineNuxtPlugin((nuxtApp) => {
 
       return defineComponent({
         inheritAttrs: false,
-        setup(_, { attrs }) {
+        setup(_, { attrs, slots }) {
           const isTest = inject(TEST_COUNTER_KEY, false);
           return () => {
             const { class: className, style, ...chartAttrs } = attrs;
-            return h(
-              ChartExpandable,
-              { class: className, style, chart: Chart, chartAttrs },
-              toValue(isTest) ? () => h(CounterTestBanner) : undefined,
-            );
+            return h(ChartExpandable, { class: className, style, chart: Chart, chartAttrs }, () => [
+              toValue(isTest) ? h(CounterTestBanner) : null,
+              slots.default?.(),
+            ]);
           };
         },
       });

@@ -179,6 +179,7 @@ export function stackEstimateColumns(
     measured: bars.map((bar, index) => ({
       y: bar.measured,
       color: colors[index],
+      borderColor: colors[index],
       ...(labels ? { dataLabels: { color: colors[index], enabled: bar.estimated === 0, inside: false } } : {}),
       ...(bar.partial ? partialColumnStyle(colors[index]!) : {}),
     })),

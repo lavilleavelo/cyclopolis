@@ -33,9 +33,10 @@
       </div>
     </div>
     <ClientOnly>
-      <highcharts :options="chartOptions" />
+      <highcharts :options="chartOptions">
+        <ChartPartialDataLegend v-if="hasPartialData" variant="band" label="Données vélo partielles" />
+      </highcharts>
     </ClientOnly>
-    <ChartPartialDataLegend v-if="hasPartialData" variant="band" label="Données vélo partielles" />
   </div>
 </template>
 

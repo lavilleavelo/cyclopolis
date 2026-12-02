@@ -199,12 +199,13 @@
                       </NuxtLink>
                     </div>
                     <ClientOnly>
-                      <highcharts :options="monthlyChartFor(row)" />
+                      <highcharts :options="monthlyChartFor(row)">
+                        <ChartPartialDataLegend
+                          v-if="row.monthly.some((month) => month.partial)"
+                          label="Mois écartés de l'indice"
+                        />
+                      </highcharts>
                     </ClientOnly>
-                    <ChartPartialDataLegend
-                      v-if="row.monthly.some((month) => month.partial)"
-                      label="Mois écartés de l'indice"
-                    />
                   </td>
                 </tr>
               </template>
