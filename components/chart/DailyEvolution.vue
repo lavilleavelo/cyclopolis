@@ -233,6 +233,7 @@ const chartOptions = computed(() => {
         id: 'partial',
         type: 'column',
         name: 'Journée en cours',
+        custom: { hiddenInImage: true },
         showInLegend: partialDays.length > 0,
         color: PARTIAL_COLUMN_COLOR,
         borderColor: WEEKDAY_COLOR,

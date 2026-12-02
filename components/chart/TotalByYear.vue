@@ -31,7 +31,13 @@
       <ChartDisplayModeToggle />
     </div>
     <ClientOnly>
-      <highcharts :options="chartOptions" />
+      <highcharts :options="chartOptions">
+        <ChartPartialDataLegend
+          v-if="modeData.hasPartialData || modeData.hasEstimate || modeData.hasHiddenEstimate"
+          :partial="modeData.hasPartialData"
+          :estimated="modeData.hasEstimate || modeData.hasHiddenEstimate"
+        />
+      </highcharts>
     </ClientOnly>
     <p v-if="mode === 'ytd'" class="mt-2 text-sm text-gray-500 italic">
       Comparaison à date : seuls les mois de janvier à {{ latestMonthLabel }} sont comptabilisés pour chaque année.
@@ -40,11 +46,6 @@
       Chaque barre représente le total des passages de {{ rollingStartMonthLabel }} à {{ latestMonthLabel }} (12 mois
       glissants).
     </p>
-    <ChartPartialDataLegend
-      v-if="modeData.hasPartialData || modeData.hasEstimate || modeData.hasHiddenEstimate"
-      :partial="modeData.hasPartialData"
-      :estimated="modeData.hasEstimate || modeData.hasHiddenEstimate"
-    />
   </div>
 </template>
 

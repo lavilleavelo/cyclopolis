@@ -4,14 +4,15 @@
       <ChartDisplayModeToggle />
     </div>
     <ClientOnly>
-      <highcharts :options="chartOptions" />
+      <highcharts :options="chartOptions">
+        <ChartPartialDataLegend
+          v-if="columns.hasPartialData || columns.hasEstimate || columns.hasHiddenEstimate"
+          :partial="columns.hasPartialData"
+          :estimated="columns.hasEstimate || columns.hasHiddenEstimate"
+          :dense="columns.dense"
+        />
+      </highcharts>
     </ClientOnly>
-    <ChartPartialDataLegend
-      v-if="columns.hasPartialData || columns.hasEstimate || columns.hasHiddenEstimate"
-      :partial="columns.hasPartialData"
-      :estimated="columns.hasEstimate || columns.hasHiddenEstimate"
-      :dense="columns.dense"
-    />
   </div>
 </template>
 

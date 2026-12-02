@@ -164,16 +164,8 @@
 
               <header class="print-title" :class="{ 'print-title--compact': !title && !subtitle }">
                 <div class="print-title__logos">
-                  <img
-                    src="https://cyclopolis.lavilleavelo.org/logo-la-ville-a-velo.png"
-                    :alt="`logo ${getAssoName()}`"
-                    style="height: 11mm"
-                  />
-                  <img
-                    src="https://cyclopolis.lavilleavelo.org/logo-cyclopolis-header.png"
-                    alt="logo cyclopolis"
-                    style="height: 13mm"
-                  />
+                  <img src="/logo-la-ville-a-velo.png" :alt="`logo ${getAssoName()}`" style="height: 11mm" />
+                  <img src="/logo-cyclopolis-header.png" alt="logo cyclopolis" style="height: 13mm" />
                 </div>
                 <div v-if="title" class="print-title__main">{{ title }}</div>
                 <p v-if="subtitle" class="print-title__message">

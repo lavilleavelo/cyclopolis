@@ -1,13 +1,14 @@
 <template>
   <div>
     <ClientOnly>
-      <highcharts :options="chartOptions" />
+      <highcharts :options="chartOptions">
+        <ChartPartialDataLegend v-if="hasPartialData" label="Données vélo partielles" />
+      </highcharts>
     </ClientOnly>
     <p class="mt-2 text-sm text-gray-500 italic">
       Chaque barre représente le total des passages de {{ rollingStartMonthLabel }} à {{ latestMonthLabel }} (12 mois
       glissants).
     </p>
-    <ChartPartialDataLegend v-if="hasPartialData" label="Données vélo partielles" />
   </div>
 </template>
 

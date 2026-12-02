@@ -38,7 +38,13 @@
       </div>
 
       <ClientOnly>
-        <highcharts :options="singleMonthChartOptions" class="mt-8" />
+        <highcharts :options="singleMonthChartOptions" class="mt-8">
+          <ChartPartialDataLegend
+            v-if="legend.hasPartialData || legend.hasEstimate"
+            :partial="legend.hasPartialData"
+            :estimated="legend.hasEstimate"
+          />
+        </highcharts>
       </ClientOnly>
     </template>
 
@@ -59,15 +65,16 @@
         </select>
       </div>
       <ClientOnly>
-        <highcharts :options="multiYearChartOptions" class="mt-4" />
+        <highcharts :options="multiYearChartOptions" class="mt-4">
+          <ChartPartialDataLegend
+            v-if="legend.hasPartialData || legend.hasEstimate"
+            variant="line"
+            :partial="legend.hasPartialData"
+            :estimated="legend.hasEstimate"
+          />
+        </highcharts>
       </ClientOnly>
     </template>
-    <ChartPartialDataLegend
-      v-if="legend.hasPartialData || legend.hasEstimate"
-      :variant="activeMode === 'single' ? 'column' : 'line'"
-      :partial="legend.hasPartialData"
-      :estimated="legend.hasEstimate"
-    />
   </div>
 </template>
 
