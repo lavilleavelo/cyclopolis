@@ -34,13 +34,12 @@
     </div>
     <ClientOnly>
       <highcharts :options="chartOptions">
+        <ChartNote v-if="mode === 'rolling'">
+          Chaque point couvre 12 mois ({{ rollingExample.label }} = {{ rollingExample.from }} - {{ rollingExample.to }})
+        </ChartNote>
         <ChartPartialDataLegend v-if="hasPartialData" variant="band" label="Données vélo partielles" />
       </highcharts>
     </ClientOnly>
-    <p v-if="mode === 'rolling'" class="mt-2 text-sm text-gray-500 italic">
-      Chaque point représente le total des passages de {{ rollingStartMonthLabel }} à {{ latestMonthLabel }} (12 mois
-      glissants).
-    </p>
   </div>
 </template>
 
@@ -48,10 +47,16 @@
 import { partialPlotBands } from '~/composables/useCounterIncidents';
 import { VELO_PARTIAL_NOTE, partialTooltipFormatter } from '~/composables/usePartialTooltip';
 import { integerQueryParam, useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
+import { rollingYearExample } from '~/helpers/helpers';
 
 const props = defineProps<{
   name: string;
-  data: { month: string; veloCount: number; voitureCount: number; veloPartial?: boolean }[];
+  data: {
+    month: string;
+    veloCount: number;
+    voitureCount: number;
+    veloPartial?: boolean;
+  }[];
   syncUrl?: boolean;
 }>();
 
@@ -75,10 +80,7 @@ if (props.syncUrl) {
 const lastRecord = props.data[props.data.length - 1]!;
 const latestDate = new Date(lastRecord.month);
 const latestMonth = latestDate.getMonth();
-const latestMonthLabel = latestDate.toLocaleString('fr-FR', { month: 'long' });
-const rollingStartMonthLabel = new Date(latestDate.getFullYear(), latestMonth + 1, 1).toLocaleString('fr-FR', {
-  month: 'long',
-});
+const rollingExample = rollingYearExample(latestDate);
 
 function getMonthlyData() {
   const monthCount = selectedYearCount.value * 12;
@@ -88,7 +90,12 @@ function getMonthlyData() {
     .slice(-monthCount);
 
   return {
-    categories: recent.map((item) => new Date(item.month).toLocaleString('fr-FR', { month: 'short', year: '2-digit' })),
+    categories: recent.map((item) =>
+      new Date(item.month).toLocaleString('fr-FR', {
+        month: 'short',
+        year: '2-digit',
+      }),
+    ),
     velo: recent.map((item) => item.veloCount),
     voiture: recent.map((item) => item.voitureCount),
     partial: recent.map((item) => !!item.veloPartial),

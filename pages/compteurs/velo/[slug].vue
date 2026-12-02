@@ -95,7 +95,7 @@
 
 <script setup>
 import MapPlaceholder from '~/components/MapPlaceholder.vue';
-import { provideChartSource } from '~/composables/useChartCredits';
+import { provideChartSource, veloChartSource } from '~/composables/useChartCredits';
 import { useChartDisplayMode } from '~/composables/useChartDisplayMode';
 import { buildCounterStats } from '~/composables/useCounterStats';
 import { useEstimateDisplay } from '~/composables/useEstimateDisplay';
@@ -119,7 +119,7 @@ if (!counter.value) {
 }
 
 provideTestCounter(() => counter.value?.test === true);
-provideChartSource(() => (counter.value?.source === 'grand-lyon' ? 'Métropole de Lyon' : 'Eco-Counter'));
+provideChartSource(() => veloChartSource(counter.value?.source));
 
 const { data: matchingVoitureCounter } = await useAsyncData(`voiture-match-${path}`, () => {
   if (!counter.value?.cyclopolisId) return Promise.resolve(null);

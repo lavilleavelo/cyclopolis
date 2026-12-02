@@ -160,7 +160,7 @@
 import type { CounterRef } from '~/composables/useCounterDetailedStats';
 import { buildCounterStats } from '~/composables/useCounterStats';
 import { useEstimateDisplay } from '~/composables/useEstimateDisplay';
-import { provideChartSource } from '~/composables/useChartCredits';
+import { AVATAR_SOURCE, COMPARISON_SOURCE, provideChartSource, veloChartSource } from '~/composables/useChartCredits';
 import { provideTestCounter } from '~/composables/useTestCounter';
 import type { Count } from '~/types';
 
@@ -197,14 +197,14 @@ const { data: counter, pending: loadingSingle } = await useAsyncData(
 provideTestCounter(() => isVelo.value && counter.value?.test === true);
 provideChartSource(() => {
   if (isComparison.value) {
-    return 'Eco-Counter (vélos) et Cerema (voitures)';
+    return COMPARISON_SOURCE;
   }
 
   if (!isVelo.value) {
-    return 'Cerema';
+    return AVATAR_SOURCE;
   }
 
-  return counter.value?.source === 'grand-lyon' ? 'Métropole de Lyon' : 'Eco-Counter';
+  return veloChartSource(counter.value?.source);
 });
 
 const { data: veloCounter, pending: loadingVelo } = await useAsyncData(

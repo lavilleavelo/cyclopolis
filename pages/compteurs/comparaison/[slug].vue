@@ -90,7 +90,7 @@
       <a href="https://avatar.cerema.fr/cartographie" target="_blank">avatar.cerema.fr</a>.
     </p>
     <a href="https://avatar.cerema.fr/cartographie" target="_blank">
-      <img src="https://cyclopolis.lavilleavelo.org/avatar_cerema.png" alt="Logo Cerema" class="h-12" />
+      <img src="/logo-avatar-cerema.png" alt="Logo Cerema" class="h-12" />
     </a>
 
     <CounterComparisonSensors
@@ -107,14 +107,14 @@
 </template>
 
 <script setup lang="ts">
-import { provideChartSource } from '~/composables/useChartCredits';
+import { COMPARISON_SOURCE, provideChartSource } from '~/composables/useChartCredits';
 import { isPartialMonth } from '~/composables/useCounterIncidents';
 import type { Count } from '~/types';
 import MapPlaceholder from '~/components/MapPlaceholder.vue';
 import { getLine, useVoiesCyclablesGeojson } from '~/composables/useVoiesCyclables';
 
 const { params } = useRoute();
-provideChartSource('Eco-Counter (vélos) et Cerema (voitures)');
+provideChartSource(COMPARISON_SOURCE);
 const { geojsons: vlGeojsons } = await useVoiesCyclablesGeojson();
 
 const { data: veloCounter } = await useAsyncData(`/compteurs/velo/${params.slug}`, () => {

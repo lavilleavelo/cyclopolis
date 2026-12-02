@@ -32,6 +32,10 @@
     </div>
     <ClientOnly>
       <highcharts :options="chartOptions">
+        <ChartNote v-if="mode === 'ytd'"> Chaque barre va de janvier à {{ latestMonthLabel }}. </ChartNote>
+        <ChartNote v-if="mode === 'rolling'">
+          Chaque barre couvre 12 mois ({{ rollingExample.label }} = {{ rollingExample.from }} - {{ rollingExample.to }})
+        </ChartNote>
         <ChartPartialDataLegend
           v-if="modeData.hasPartialData || modeData.hasEstimate || modeData.hasHiddenEstimate"
           :partial="modeData.hasPartialData"
@@ -39,13 +43,6 @@
         />
       </highcharts>
     </ClientOnly>
-    <p v-if="mode === 'ytd'" class="mt-2 text-sm text-gray-500 italic">
-      Comparaison à date : seuls les mois de janvier à {{ latestMonthLabel }} sont comptabilisés pour chaque année.
-    </p>
-    <p v-if="mode === 'rolling'" class="mt-2 text-sm text-gray-500 italic">
-      Chaque barre représente le total des passages de {{ rollingStartMonthLabel }} à {{ latestMonthLabel }} (12 mois
-      glissants).
-    </p>
   </div>
 </template>
 
@@ -59,6 +56,7 @@ import {
   type CountBar,
 } from '~/composables/useCounterIncidents';
 import { useEstimateDisplay } from '~/composables/useEstimateDisplay';
+import { rollingYearExample } from '~/helpers/helpers';
 import { useQueryParam, valuesQueryParam } from '~/composables/useQueryParam';
 import type { Count } from '~/types';
 
@@ -79,15 +77,17 @@ const counts: Count[] = props.data.counts;
 
 const lastRecord = counts[counts.length - 1]!;
 const latestDate = new Date(lastRecord.month);
-const latestYear = latestDate.getFullYear();
 const latestMonth = latestDate.getMonth();
 const latestMonthLabel = latestDate.toLocaleString('fr-FR', { month: 'long' });
-const rollingStartMonthLabel = new Date(latestYear, latestMonth + 1, 1).toLocaleString('fr-FR', { month: 'long' });
+const rollingExample = rollingYearExample(latestDate);
 
 const allYears = [...new Set(counts.map((item: Count) => new Date(item.month).getFullYear()))].sort();
 
 const firstDate = new Date(`${counts[0]!.month}T00:00`);
-const firstMonthLabel = firstDate.toLocaleString('fr-FR', { month: 'long', year: 'numeric' });
+const firstMonthLabel = firstDate.toLocaleString('fr-FR', {
+  month: 'long',
+  year: 'numeric',
+});
 const firstFullYearLabel = new Date(firstDate.getFullYear() + 1, firstDate.getMonth(), 1).toLocaleString('fr-FR', {
   month: 'long',
   year: 'numeric',
@@ -112,7 +112,15 @@ function summarize(matching: Count[]): CountBar {
 }
 
 function toChartData(categories: (string | number)[], bars: CountBar[]) {
-  return { categories, bars, ...stackEstimateColumns(bars, { color: '#152B68', maxColor: '#C84271', labels: true }) };
+  return {
+    categories,
+    bars,
+    ...stackEstimateColumns(bars, {
+      color: '#152B68',
+      maxColor: '#C84271',
+      labels: true,
+    }),
+  };
 }
 
 function getYtdData() {
@@ -161,7 +169,10 @@ const chartOptions = computed(() => {
     credits: { enabled: false },
     legend: { enabled: false },
     xAxis: { categories },
-    yAxis: { min: 0, title: { text: isDaily ? 'Passages / jour' : 'Passages' } },
+    yAxis: {
+      min: 0,
+      title: { text: isDaily ? 'Passages / jour' : 'Passages' },
+    },
     tooltip: {
       valueSuffix: ` ${unit}`,
       ...(hasEstimate || hasPartialData ? { formatter: estimateTooltipFormatter(bars, categories, unit) } : {}),
