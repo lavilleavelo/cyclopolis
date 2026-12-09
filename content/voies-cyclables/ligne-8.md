@@ -222,7 +222,7 @@ Après des travaux préliminaires sur les réseaux souterrains à l'automne-hive
 ::
 
 #### Rue Camille Roy
-Cette courte rue sera réaménagée pour conserver le sens unique actuel et le stationnement côté Sud. Côté Nord, le stationnement en épi sera supprimé et une piste cyclable bidirectionnelle prendra place le long d'une large bande végétalisée et arborée.
+Cette courte rue a gardé son sens unique et le stationnement côté Sud. Côté Nord, le stationnement en épi a été supprimé. À sa place, une piste cyclable bidirectionnelle longe une large bande végétalisée et arborée.
 
 ::content-image
 ---
@@ -233,8 +233,8 @@ streetView: 45.7455569,4.8494585,3a,75y,69.06h,90t
 ---
 ::
 
-::banner{type="postponed"}
-Les travaux devaient initialement avoir lieu en janvier-février 2026, mais la campagne électorale a eu raison du projet qui a finalement été reporté.
+::banner{type="wip"}
+Les travaux devaient avoir lieu en janvier et février 2026. Ils ont été reportés à cause de la campagne électorale. Ils ont finalement eu lieu à l'automne 2026 et se sont terminés le 1er décembre 2026.
 ::
 
 #### Rue et Pont de l'Epargne
