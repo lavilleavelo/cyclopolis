@@ -234,7 +234,7 @@ streetView: 45.7455569,4.8494585,3a,75y,69.06h,90t
 ::
 
 ::banner{type="wip"}
-Les travaux devaient avoir lieu en janvier et février 2026. Ils ont été reportés à cause de la campagne électorale. Ils ont finalement eu lieu à l'automne 2026 et se sont terminés le 1er décembre 2026.
+Les travaux devaient avoir lieu en janvier et février 2026. Ils ont été reportés à cause de la campagne électorale. Ils ont finalement eu lieu à l'automne 2026 et se sont terminés en décembre 2026.
 ::
 
 #### Rue et Pont de l'Epargne
