@@ -580,7 +580,7 @@
 				"name": "Rue des Rivières",
 				"status": "done",
 				"doneAt": "01/01/2000",
-				"type": "vélorue",
+				"type": "velorue",
 				"quality": "satisfactory",
 				"link": "/voie-secondaire-j"},
 			"geometry": {
@@ -611,7 +611,7 @@
 				"name": "Chemin des Rivières",
 				"status": "done",
 				"doneAt": "01/01/2000",
-				"type": "vélorue",
+				"type": "velorue",
 				"quality": "satisfactory",
 				"link": "/voie-secondaire-j"},
 			"geometry": {
@@ -653,7 +653,7 @@
 				"name": "Rue de la Charrière",
 				"status": "done",
 				"doneAt": "01/01/2000",
-				"type": "vélorue",
+				"type": "velorue",
 				"quality": "satisfactory",
 				"link": "/voie-secondaire-j"},
 			"geometry": {
