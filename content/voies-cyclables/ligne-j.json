@@ -473,6 +473,29 @@
 	[4.7815818, 45.7792138]
 ]
 			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Rue Jean Rigaud",
+				"status": "done",
+				"doneAt": "01/01/2000",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+
+	[4.7860522, 45.7806418],
+	[4.7860386, 45.7807723],
+	[4.7860216, 45.7810049],
+	[4.7859536, 45.7812303],
+	[4.7858719, 45.7814107],
+	[4.7857868, 45.7815768],
+	[4.7856949, 45.7817121]
+]
+			}
 		}
 	]
 
