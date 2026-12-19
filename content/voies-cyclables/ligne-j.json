@@ -379,6 +379,100 @@
 	[4.7967191, 45.7864166]
 ]
 			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Chemin Louis Chirpaz",
+				"status": "done",
+				"doneAt": "01/01/2000",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+
+	[4.7784905, 45.7788871],
+	[4.778728, 45.7790358],
+	[4.778782, 45.7790547],
+	[4.7788765, 45.7790547],
+	[4.7791249, 45.7790302],
+	[4.7791627, 45.7790132],
+	[4.7792005, 45.7790001],
+	[4.7809848, 45.7789906],
+	[4.7811333, 45.7789869]
+]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Chemin Louis Chirpaz est",
+				"status": "done",
+				"doneAt": "01/01/2000",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+
+[4.7811846, 45.7789869],
+	[4.7812629, 45.7789794],
+	[4.7814033, 45.7789624],
+	[4.7815976, 45.778904]
+]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Collège Laurent Mourguet",
+				"status": "done",
+				"doneAt": "01/01/2019",
+				"type": "voie-verte",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+
+	[4.7836839, 45.7817299],
+	[4.785484, 45.7822021],
+	[4.78711, 45.7826343],
+	[4.7871577, 45.7827339],
+	[4.788499, 45.7831611]
+]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Chemin des Gantries",
+				"status": "done",
+				"doneAt": "01/01/2000",
+				"type": "voie-verte",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+
+	[4.7837085, 45.7802342],
+	[4.7836098, 45.7802271],
+	[4.7829089, 45.7802579],
+	[4.7820548, 45.7802722],
+	[4.781837, 45.7802366],
+	[4.7815818, 45.7801369],
+	[4.7814354, 45.7800301],
+	[4.7813674, 45.7798687],
+	[4.7813061, 45.7797382],
+	[4.7812755, 45.7795935],
+	[4.7813504, 45.7794677],
+	[4.7815818, 45.7792138]
+]
+			}
 		}
 	]
 
