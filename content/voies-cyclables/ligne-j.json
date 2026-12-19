@@ -680,6 +680,100 @@
 	[4.8034467, 45.7974568]
 ]
 			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Rue de la Charrière",
+				"status": "done",
+				"doneAt": "01/01/2000",
+				"type": "velorue",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+
+
+	[4.8022697, 45.7924973],
+	[4.8022513, 45.7925349],
+	[4.8022767, 45.7926708],
+	[4.8023361, 45.7928245],
+	[4.8026243, 45.7930669],
+	[4.803328, 45.7935812],
+	[4.8036248, 45.7938827],
+	[4.8037096, 45.7940541],
+	[4.8038028, 45.7943674],
+	[4.8036926, 45.794734],
+	[4.8036587, 45.7950391],
+	[4.8036672, 45.795778],
+	[4.8036078, 45.7962391],
+	[4.8033535, 45.7968066],
+	[4.8033619, 45.797043],
+	[4.8034383, 45.7972736],
+	[4.8034467, 45.7974568]
+]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Rue Antonin Laborde",
+				"status": "done",
+				"doneAt": "01/01/2022",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+
+
+	[4.813254, 45.7855313],
+	[4.8131497, 45.7855709],
+	[4.8106092, 45.7871938],
+	[4.8104813, 45.7872599]
+]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Rue Antonin Laborde pont SNCF",
+				"status": "done",
+				"doneAt": "01/01/2021",
+				"type": "voie-verte",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+
+	[4.8104813, 45.7872599],
+	[4.8104107, 45.7872966],
+	[4.8100695, 45.7875015]
+]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Rue Antonin Laborde nord",
+				"status": "done",
+				"doneAt": "01/01/2021",
+				"type": "velorue",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+
+	[4.8100695, 45.7875015],
+	[4.8099984, 45.7875312],
+	[4.8097187, 45.787756],
+	[4.8096713, 45.7878551]
+]
+			}
 		}
 	]
 
