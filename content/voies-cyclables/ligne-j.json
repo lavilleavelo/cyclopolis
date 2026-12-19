@@ -230,8 +230,7 @@
 				"doneAt": "01/04/2024",
 				"type": "voie-verte",
 				"quality": "satisfactory",
-				"link": "/voie-secondaire-j"
-		},
+				"link": "/voie-secondaire-j"},
 			"geometry": {
 				"type": "LineString",
 				"coordinates": [
@@ -263,8 +262,7 @@
 				"doneAt": "01/04/2026",
 				"type": "voie-verte",
 				"quality": "satisfactory",
-				"link": "/voie-secondaire-j"
-		},
+				"link": "/voie-secondaire-j"},
 			"geometry": {
 				"type": "LineString",
 				"coordinates": [
@@ -279,6 +277,109 @@
 	[4.7884414, 45.8019646]
 ]
 			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Rue Maurice Béjart",
+				"status": "done",
+				"doneAt": "01/01/2011",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+	[4.7929705, 45.7866458],
+	[4.7933701, 45.789154],
+	[4.7934057, 45.7892314],
+	[4.7934723, 45.7892747],
+	[4.7935611, 45.7892933],
+	[4.7935611, 45.7892933]
+]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Avenue de Champagne",
+				"status": "done",
+				"doneAt": "01/01/2011",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+
+	[4.7935611, 45.7892933],
+	[4.7936587, 45.7893088],
+	[4.7939162, 45.7893397],
+	[4.7940628, 45.7893335],
+	[4.7943336, 45.7893614],
+	[4.7943913, 45.7893986],
+	[4.7945689, 45.7894233],
+	[4.7972418, 45.7897701],
+	[4.7975337, 45.7898003]
+]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Boulevard de Balmont",
+				"status": "done",
+				"doneAt": "01/01/2011",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+	[4.7975337, 45.7898003],
+	[4.7975652, 45.7898032],
+	[4.7976673, 45.7898125],
+	[4.7977872, 45.7898156],
+	[4.7978893, 45.7898063],
+	[4.7980758, 45.789763],
+	[4.7982134, 45.7897196],
+	[4.79939, 45.7892181],
+	[4.7994655, 45.7891531],
+	[4.8002958, 45.788828],
+	[4.8004734, 45.7887506],
+	[4.8004956, 45.7887227],
+	[4.8005, 45.7886825],
+	[4.8004778, 45.7886298]
+]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"name": "Avenue Andreï Sakharov",
+				"status": "done",
+				"doneAt": "01/01/2011",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-secondaire-j"},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+
+	[4.8004778, 45.7886298],
+	[4.8004294, 45.788574],
+	[4.7995947, 45.7872953],
+	[4.7995192, 45.7872582],
+	[4.7993372, 45.7869857],
+	[4.7992395, 45.7869424],
+	[4.7978824, 45.7865033],
+	[4.7977048, 45.7864661],
+	[4.7974029, 45.7863763],
+	[4.7973452, 45.7863701],
+	[4.7967191, 45.7864166]
+]
+			}
 		}
 	]
+
 	}
