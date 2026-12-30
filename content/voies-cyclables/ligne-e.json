@@ -256,7 +256,8 @@
 			"properties": {
 				"id": "ZolaThorez-commun",
 				"name": "Carrefour Zola Thorez",
-				"status": "wip",
+				"status": "done",
+				"doneAt": "04/09/2026",
 				"type": "bidirectionnelle",
 				"quality": "satisfactory",
 				"link": "/voie-secondaire-e"

@@ -1427,7 +1427,7 @@
       "type": "Feature",
       "properties": {
         "line": 11,
-        "name": "Kimmerling - Porte de Montchat",
+        "name": "Kimmerling - Cyprian",
         "status": "wip",
         "type": "bidirectionnelle",
         "quality": "satisfactory",
@@ -1442,6 +1442,24 @@
           [4.899227283322574, 45.75267153570644],
           [4.899818929753849, 45.75253636589113],
           [4.90118498157932, 45.75227315701085],
+          [4.9032493698384485, 45.751875292435585]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "line": 11,
+        "name": "Cyprian - Porte de Montchat",
+        "status": "done",
+        "doneAt": "13/12/2026",
+        "type": "bidirectionnelle",
+        "quality": "satisfactory",
+        "link": "/voie-lyonnaise-11#reconnaissance-balzac-à-bron-sept-chemins"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
           [4.9032493698384485, 45.751875292435585],
           [4.904674195772884,45.751569864820226],
           [4.905228346890254,45.75140892685948],

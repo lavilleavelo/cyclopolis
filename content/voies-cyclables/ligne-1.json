@@ -159,55 +159,160 @@
         "coordinates": [4.854443, 45.708644]
       }
     },
-    {
-      "type": "Feature",
-      "properties": {
-        "id": "PeriCanal-commun",
-        "line": 1,
-        "name": "Vaulx-en-Velin Ouest",
-        "status": "wip",
-        "type": "bidirectionnelle",
-        "link": "/voie-lyonnaise-1#vaulx-en-velin-gabriel-péri-à-la-doua-croix-luizet",
-        "quality": "satisfactory"
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [4.8944226, 45.783269],
-          [4.895014014244481, 45.78364453225464],
-          [4.896476172851237, 45.78405114484224],
-          [4.896980903356578, 45.78405651186962],
-          [4.8974095353130735, 45.783922574150864],
-          [4.897800881777783, 45.78369514980449],
-          [4.898232200622033, 45.78345530599199],
-          [4.899009651586653, 45.78298280637114],
-          [4.899357022261512, 45.781925811647966],
-          [4.899848093469416, 45.78017603053269],
-          [4.899984582584807, 45.780044513841716],
-          [4.900169326180844, 45.77998836620864],
-          [4.90144678139194, 45.7799919673331],
-          [4.901834562091352, 45.779991141714305],
-          [4.902106203670883, 45.77997469155591],
-          [4.9056280623638315, 45.78018782514292],
-          [4.9060952362217165, 45.780264420197966],
-          [4.906686085763653, 45.78054062987982],
-          [4.90702548958231, 45.780615851910056],
-          [4.9076721683965445, 45.780687125327205],
-          [4.908014924090594, 45.7806856054259],
-          [4.908261885393458, 45.78067402166687],
-          [4.908367284662752, 45.78059034370054],
-          [4.908692069607753, 45.780471233817735],
-          [4.909467850663077, 45.78023930800501],
-          [4.910120125316297, 45.77995610411409],
-          [4.91082780065355, 45.7795659423725],
-          [4.912053808808338, 45.779982051466476],
-          [4.913911978794175, 45.780578216259016],
-          [4.914876977891964, 45.77901650743905],
-          [4.9151805474296, 45.77880014382043],
-          [4.9164192, 45.7782986]
-        ]
-      }
-    },
+		{
+			"type": "Feature",
+			"properties": {
+				"id": "SaintJean-commun",
+				"line": 1,
+				"name": "Villeurbanne Saint-Jean",
+				"status": "done",
+				"doneAt": "04/12/2026",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-lyonnaise-1#vaulx-en-velin-gabriel-péri-à-la-doua-croix-luizet"
+			},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+					[4.8944226, 45.783269],
+					[4.8948392, 45.783602],
+					[4.8951948, 45.783726],
+					[4.8959929, 45.7839661],
+					[4.8961745, 45.7839924],
+					[4.896375, 45.7839872],
+					[4.8966398, 45.7839423],
+					[4.8968554, 45.78385],
+					[4.8972564, 45.7836495],
+					[4.8976007, 45.783478],
+					[4.8981605, 45.7832168],
+					[4.8984934, 45.7830691],
+					[4.8988793, 45.782866],
+					[4.8991781, 45.7825811],
+					[4.8993937, 45.782275],
+					[4.8995081, 45.7819237],
+					[4.8999457, 45.7802203],
+					[4.9000388, 45.7801203],
+					[4.9001924, 45.7800237],
+					[4.9003358, 45.7799921]
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"id": "Mens-commun",
+				"line": 1,
+				"name": "Allée du Mens",
+				"status": "done",
+				"doneAt": "04/11/2026",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-lyonnaise-1#vaulx-en-velin-gabriel-péri-à-la-doua-croix-luizet"
+			},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+					[4.9003358, 45.7799921],
+					[4.9014908, 45.7799939],
+					[4.9018708, 45.7800044],
+					[4.9020998, 45.7799588],
+					[4.9056833, 45.7801554],
+					[4.905872, 45.7801747],
+					[4.9060331, 45.7802063],
+					[4.9063099, 45.7803028],
+					[4.9066722, 45.7804765],
+					[4.907017, 45.7805397],
+					[4.9077543, 45.7806608]
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"id": "Monmousseau-commun",
+				"line": 1,
+				"name": "Avenue Gaston Monmousseau",
+				"status": "wip",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-lyonnaise-1#vaulx-en-velin-gabriel-péri-à-la-doua-croix-luizet"
+			},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+					[4.9077543, 45.7806608],
+					[4.9079959, 45.7807152],
+					[4.908094, 45.7807257],
+					[4.9082098, 45.7806222],
+					[4.908323, 45.7805678],
+					[4.9086876, 45.7804814],
+					[4.9094446, 45.7802857],
+					[4.9101463, 45.7799861],
+					[4.91082780065355, 45.7795659423725]
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"id": "MailJaures-commun",
+				"line": 1,
+				"name": "Mail Jean Jaurès",
+				"status": "wip",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-lyonnaise-1#vaulx-en-velin-gabriel-péri-à-la-doua-croix-luizet"
+			},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+					[4.91082780065355, 45.7795659423725],
+					[4.9120899, 45.7799713],
+					[4.9137561, 45.7804992]
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"id": "ThorezNord-commun",
+				"line": 1,
+				"name": "Avenue Thorez Nord",
+				"status": "wip",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-lyonnaise-1#vaulx-en-velin-gabriel-péri-à-la-doua-croix-luizet"
+			},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+					[4.9137561, 45.7804992],
+					[4.9145726, 45.7791437],
+					[4.914798, 45.778945]
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"id": "ThorezSud-commun",
+				"line": 1,
+				"name": "Avenue Thorez Sud",
+				"status": "done",
+				"doneAt": "04/09/2026",
+				"type": "bidirectionnelle",
+				"quality": "satisfactory",
+				"link": "/voie-lyonnaise-1#vaulx-en-velin-gabriel-péri-à-la-doua-croix-luizet"
+			},
+			"geometry": {
+				"type": "LineString",
+				"coordinates": [
+					[4.914798, 45.778945],
+					[4.9150532, 45.7787937],
+					[4.9164192, 45.7782986]
+				]
+			}
+		},
     {
       "type": "Feature",
       "properties": {
@@ -954,7 +1059,8 @@
       "properties": {
         "line": 1,
         "name": "Tony Garnier Est",
-        "status": "wip",
+        "status": "done",
+        "doneAt": "04/11/2026",
         "type": "bidirectionnelle",
         "link": "/voie-lyonnaise-1#halle-tony-garnier-à-st-fons-centre",
         "quality": "satisfactory"
@@ -980,7 +1086,8 @@
       "properties": {
         "line": 1,
         "name": "St-Jean-de-Dieu - Sampaix",
-        "status": "wip",
+        "status": "done",
+        "doneAt": "14/12/2026",
         "type": "bidirectionnelle",
         "link": "/voie-lyonnaise-1#halle-tony-garnier-à-st-fons-centre",
         "quality": "satisfactory"
