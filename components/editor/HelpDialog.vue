@@ -13,14 +13,25 @@
       <section>
         <h3 class="font-semibold text-gray-900">Corriger un tronçon</h3>
         <p>
-          Cliquez sur un tronçon. Son nom, son statut et son type s’affichent à gauche, et ses points apparaissent sur
-          la carte. Glissez un point pour le déplacer. Glissez un petit rond gris pour ajouter un point entre deux
-          autres.
+          Sélectionnez un tronçon, puis cliquez sur « Modifier » au-dessus de la carte. Faites glisser un point pour le
+          déplacer. Cliquez sur un ⊕ entre deux points ou faites-le glisser pour ajouter un point. Si les ⊕ ne sont pas
+          visibles, cliquez sur « Zoomer pour modifier ». Pour supprimer un point, cliquez dessus puis sur « Supprimer
+          le point ».
         </p>
         <p class="mt-2">
           Les ronds blancs marquent le début et la fin des tronçons. Un point lâché sur un rond blanc s’y accroche. Deux
           tronçons accrochés au même point bougent ensemble quand on déplace ce point. Maintenez la touche Alt pour
           déplacer un seul point sans rien accrocher.
+        </p>
+      </section>
+
+      <section>
+        <h3 class="font-semibold text-gray-900">Couper un tronçon</h3>
+        <p>
+          Sélectionnez le tronçon, cliquez sur « Couper », puis cliquez à l’endroit voulu sur le tracé. En mode «
+          Modifier », vous pouvez aussi cliquer sur un point intérieur puis sur « Couper ici ». Vérifiez les deux
+          couleurs sur la carte et nommez chaque partie dans le panneau de gauche. Pour un tracé commun, vérifiez les
+          voies cochées avant de confirmer avec « Couper ». Vous pouvez annuler toute la découpe avec Ctrl+Z.
         </p>
       </section>
 
@@ -57,6 +68,15 @@
       </section>
 
       <section>
+        <h3 class="font-semibold text-gray-900">Se reconnecter à GitHub</h3>
+        <p>
+          Vous pouvez travailler sans connexion à GitHub. Pour remplacer un jeton, cliquez sur votre nom ou sur « Se
+          reconnecter » en haut de la page. Suivez les étapes pour créer un nouveau jeton. Si la connexion expire
+          pendant l’envoi, reconnectez-vous et relancez la publication.
+        </p>
+      </section>
+
+      <section>
         <h3 class="font-semibold text-gray-900">Proposer vos modifications</h3>
         <p>
           Chaque modification est enregistrée dans ce navigateur moins d’une seconde après. Vous pouvez fermer la page
@@ -84,7 +104,7 @@
           <dt><kbd :class="kbd">Entrée</kbd></dt>
           <dd>Terminer le tracé en cours</dd>
           <dt><kbd :class="kbd">Échap</kbd></dt>
-          <dd>Abandonner le tracé en cours, ou fermer le tronçon</dd>
+          <dd>Quitter l’outil en cours ou fermer le tronçon</dd>
         </dl>
       </section>
     </div>
