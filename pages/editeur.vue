@@ -129,18 +129,12 @@
           </div>
         </aside>
 
-        <main class="relative min-w-0 flex-1">
-          <EditorMap />
-
-          <div
-            v-if="toolHint"
-            class="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full bg-gray-900/85 px-4 py-1.5 text-sm text-white shadow"
-          >
-            {{ toolHint }}
+        <main class="relative flex min-w-0 flex-1 flex-col">
+          <EditorToolbar v-if="store.status.value === 'ready'" />
+          <div class="relative min-h-0 flex-1">
+            <EditorMap />
+            <EditorMapOptions />
           </div>
-
-          <EditorMapOptions />
-
           <div
             v-if="store.busy.value"
             class="absolute inset-x-0 top-14 z-20 mx-auto flex w-fit items-center gap-2 rounded-md bg-white px-4 py-2 text-sm shadow-lg"
@@ -168,6 +162,14 @@
               "
             >
               <span>{{ store.notice.value.text }}</span>
+              <button
+                v-if="store.canUndo.value && store.notice.value.tone !== 'error'"
+                type="button"
+                class="font-semibold underline"
+                @click="store.undo()"
+              >
+                Annuler
+              </button>
               <button
                 type="button"
                 class="opacity-70 hover:opacity-100"
@@ -271,20 +273,6 @@ const savedTime = computed(() => {
     return null;
   }
   return new Date(saved).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-});
-
-const toolHint = computed(() => {
-  if (store.tool.value === 'draw') {
-    return (store.draft.value?.waypoints.length ?? 0) === 0
-      ? 'Cliquez sur la carte pour placer le départ'
-      : 'Cliquez pour continuer, double-cliquez pour terminer';
-  }
-  if (store.tool.value === 'reroute') {
-    return store.rerouteStart.value === null
-      ? 'Cliquez sur le premier point de la partie à retracer'
-      : 'Cliquez sur le dernier point de la partie à retracer';
-  }
-  return null;
 });
 
 function pathFromQuery(): string | null {
@@ -395,7 +383,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     if (store.tool.value === 'draw') {
       event.preventDefault();
       store.removeLastWaypoint();
-    } else if (store.tool.value === 'select' && store.selectedVertex.value !== null) {
+    } else if (store.tool.value === 'edit' && store.selectedVertex.value !== null) {
       event.preventDefault();
       store.deleteSelectedVertex();
     }

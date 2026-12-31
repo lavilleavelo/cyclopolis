@@ -185,20 +185,6 @@
           Ce tracé est identique sur {{ twins.join(', ') }}. Vos changements de tracé s’appliquent aussi là-bas.
         </p>
         <div class="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            :class="toolButton"
-            @click="store.startDraw({ kind: 'extend', uid: section.item.uid, end: 'start' })"
-          >
-            <Icon name="mdi:ray-start-arrow" class="h-4 w-4" /> Prolonger le début
-          </button>
-          <button
-            type="button"
-            :class="toolButton"
-            @click="store.startDraw({ kind: 'extend', uid: section.item.uid, end: 'end' })"
-          >
-            <Icon name="mdi:ray-end-arrow" class="h-4 w-4" /> Prolonger la fin
-          </button>
           <button type="button" :class="toolButton" @click="store.startReroute()">
             <Icon name="mdi:map-marker-path" class="h-4 w-4" /> Retracer une partie
           </button>

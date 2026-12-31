@@ -153,6 +153,7 @@ export function createEditorStore() {
   const currentPath = ref<string | null>(null);
   const selectedUid = ref<string | null>(null);
   const selectedVertex = ref<number | null>(null);
+  const mapZoom = ref(0);
   const tool = ref<Tool>('select');
   const cut = shallowRef<Cut | null>(null);
   const rerouteStart = ref<number | null>(null);
@@ -234,7 +235,7 @@ export function createEditorStore() {
     serializer: StorageSerializers.object,
   });
 
-  const focusRequest = shallowRef<{ coordinates: Coord[]; nonce: number } | null>(null);
+  const focusRequest = shallowRef<{ coordinates: Coord[]; nonce: number; detail?: boolean } | null>(null);
 
   let noticeId = 0;
   let focusNonce = 0;
@@ -277,7 +278,7 @@ export function createEditorStore() {
     }, 6000);
   }
 
-  function focusOn(target: { uid?: string; path?: string }) {
+  function focusOn(target: { uid?: string; path?: string; detail?: boolean }) {
     let coordinates: Coord[] = [];
     if (target.uid) {
       coordinates = findSection(files.value, target.uid)?.feature.geometry.coordinates ?? [];
@@ -288,7 +289,7 @@ export function createEditorStore() {
     }
     if (coordinates.length > 0) {
       focusNonce += 1;
-      focusRequest.value = { coordinates, nonce: focusNonce };
+      focusRequest.value = { coordinates, nonce: focusNonce, detail: target.detail };
     }
   }
 
@@ -310,9 +311,8 @@ export function createEditorStore() {
     past.value = [...past.value.slice(-199), files.value];
     future.value = [];
     files.value = next;
-    if (message) {
-      notify(message);
-    }
+    if (message) notify(message);
+    else notice.value = null;
   }
 
   function undo() {
@@ -344,6 +344,7 @@ export function createEditorStore() {
     if (selectedUid.value && !findItem(files.value, selectedUid.value)) {
       selectedUid.value = null;
       selectedVertex.value = null;
+      if (tool.value === 'edit') cancelTool();
     }
     const coordinates = selected.value?.feature.geometry.coordinates;
     if (selectedVertex.value !== null && (!coordinates || selectedVertex.value >= coordinates.length)) {
@@ -549,7 +550,7 @@ export function createEditorStore() {
       return;
     }
     const result = moveVertex(files.value, selectedUid.value, index, coord, { glue: glue.value && !detach });
-    commit(result.files, syncedMessage(result.synced));
+    commit(result.files, syncedMessage(result.synced) ?? 'Point déplacé.');
     selectedVertex.value = index;
   }
 
@@ -558,7 +559,7 @@ export function createEditorStore() {
       return;
     }
     const result = insertVertex(files.value, selectedUid.value, afterIndex, coord);
-    commit(result.files, syncedMessage(result.synced));
+    commit(result.files, syncedMessage(result.synced) ?? 'Point ajouté.');
     selectedVertex.value = afterIndex + 1;
   }
 
@@ -571,7 +572,7 @@ export function createEditorStore() {
       notify('Un tracé garde au moins deux points. Supprimez le tronçon s’il ne sert plus.', 'error');
       return;
     }
-    commit(result.files, syncedMessage(result.synced));
+    commit(result.files, syncedMessage(result.synced) ?? 'Point supprimé.');
     selectedVertex.value = null;
   }
 
@@ -980,6 +981,7 @@ export function createEditorStore() {
     selectedUid,
     selected,
     selectedVertex,
+    mapZoom,
     tool,
     cutPreview,
     chooseTool,
