@@ -177,10 +177,6 @@
 
       <section class="space-y-2">
         <h3 class="text-sm font-semibold text-gray-900">Tracé</h3>
-        <p class="text-sm text-gray-600">
-          Glissez un point pour le déplacer. Glissez un petit rond gris pour ajouter un point. Cliquez sur un point pour
-          le sélectionner.
-        </p>
         <p v-if="twins.length > 0" class="rounded-md bg-blue-50 px-2 py-1.5 text-sm text-blue-900">
           Ce tracé est identique sur {{ twins.join(', ') }}. Vos changements de tracé s’appliquent aussi là-bas.
         </p>
@@ -190,23 +186,6 @@
           </button>
           <button type="button" :class="toolButton" @click="store.snapSelected()">
             <Icon name="mdi:magnet" class="h-4 w-4" /> Caler sur les rues
-          </button>
-          <button
-            type="button"
-            :class="toolButton"
-            :disabled="!canSplit"
-            :title="canSplit ? '' : 'Sélectionnez d’abord un point au milieu du tracé'"
-            @click="store.previewSplit({ index: store.selectedVertex.value!, point: coordinates[store.selectedVertex.value!]! })"
-          >
-            <Icon name="mdi:content-cut" class="h-4 w-4" /> Couper au point
-          </button>
-          <button
-            type="button"
-            :class="toolButton"
-            :disabled="store.selectedVertex.value === null"
-            @click="store.deleteSelectedVertex()"
-          >
-            <Icon name="mdi:close-circle-outline" class="h-4 w-4" /> Supprimer le point
           </button>
         </div>
         <EditorRoutingModePicker />
@@ -327,13 +306,6 @@ const changed = computed(() => !!section.value && isItemChanged(section.value.fi
 const analysis = computed(() => store.selectedAnalysis.value);
 
 const sectionIssues = computed(() => store.issues.value.filter((issue) => issue.uid === section.value?.item.uid));
-
-const canSplit = computed(
-  () =>
-    store.selectedVertex.value !== null &&
-    store.selectedVertex.value > 0 &&
-    store.selectedVertex.value < coordinates.value.length - 1,
-);
 
 const twins = computed(() => {
   if (!section.value) {

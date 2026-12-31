@@ -78,7 +78,7 @@ const hint = computed(() => {
     case 'edit':
       return store.mapZoom.value < 15
         ? 'Zoomez pour ajouter des points.'
-        : 'Glissez un point ou glissez un rond gris pour en ajouter un.';
+        : 'Glissez un point ou cliquez sur ⊕ pour en ajouter un.';
     case 'split':
       return store.cutPreview.value
         ? 'Vérifiez les deux parties et donnez-leur un nom à gauche.'

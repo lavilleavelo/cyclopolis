@@ -15,6 +15,32 @@
       </button>
     </div>
 
+    <div
+      v-if="pointMenu && store.selectedVertex.value !== null"
+      role="group"
+      aria-label="Actions sur le point"
+      class="absolute z-20 flex items-center gap-1 rounded-lg border bg-white p-1 text-sm font-medium shadow-lg"
+      :style="{ left: pointMenu.x + 'px', top: pointMenu.y + 'px' }"
+    >
+      <button
+        v-if="store.selectedVertex.value > 0 && store.selectedVertex.value < selectedCoordinates().length - 1"
+        type="button"
+        class="flex items-center gap-1 rounded px-2 py-1.5 hover:bg-gray-100"
+        @click="cutHere"
+      >
+        <Icon name="mdi:content-cut" class="h-4 w-4" /> Couper ici
+      </button>
+      <button
+        type="button"
+        class="rounded px-2 py-1.5 text-red-700 hover:bg-red-50 disabled:opacity-40"
+        :disabled="selectedCoordinates().length <= 2"
+        @click="store.deleteSelectedVertex()"
+      >
+        Supprimer le point
+      </button>
+      <button type="button" aria-label="Fermer" class="p-1" @click="store.selectVertex(null)">✕</button>
+    </div>
+
     <span
       v-if="marker"
       class="pointer-events-none absolute z-10 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-lvv-pink bg-white/40 shadow"
@@ -75,6 +101,22 @@ const hover = shallowRef<{ x: number; y: number; label: string } | null>(null);
 
 type Pixel = { x: number; y: number };
 const marker = shallowRef<Pixel | null>(null);
+const pointMenu = shallowRef<Pixel | null>(null);
+function positionMenu() {
+  const index = store.selectedVertex.value;
+  const coord = index === null ? null : selectedCoordinates()[index];
+  pointMenu.value = null;
+  if (!map || !coord || store.tool.value !== 'edit' || drag) return;
+  const { x, y } = map.project(coord);
+  const { clientWidth, clientHeight } = map.getContainer();
+  if (x < 0 || x > clientWidth || y < 0 || y > clientHeight) return;
+  pointMenu.value = { x: Math.max(4, Math.min(x - 130, clientWidth - 288)), y: y < 65 ? y + 20 : y - 62 };
+}
+function cutHere() {
+  const index = store.selectedVertex.value;
+  if (index !== null) store.previewSplit({ index, point: selectedCoordinates()[index]! });
+}
+
 let map: MaplibreMap | null = null;
 let snapIndex: SnapIndex | null = null;
 let cursorCoord: Coord | null = null;
@@ -405,19 +447,30 @@ function addLayers() {
     layout: { 'line-join': 'round' },
     paint: { 'line-color': ['get', 'color'], 'line-width': 9 },
   });
+  // Draw the insertion handle once, independently of the basemap's glyphs.
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = 'white';
+  ctx.strokeStyle = '#172d68';
+  ctx.lineWidth = 3;
+  ctx.arc(16, 16, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(8, 16);
+  ctx.lineTo(24, 16);
+  ctx.moveTo(16, 8);
+  ctx.lineTo(16, 24);
+  ctx.stroke();
+  map.addImage('editor-add', ctx.getImageData(0, 0, 32, 32), { pixelRatio: 2 });
   map.addLayer({
     id: 'editor-midpoints',
-    type: 'circle',
+    type: 'symbol',
     source: 'editor-vertices',
     filter: ['==', ['get', 'kind'], 'mid'],
     minzoom: 15,
-    paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 2.5, 18, 4.5],
-      'circle-color': '#ffffff',
-      'circle-opacity': 0.85,
-      'circle-stroke-color': '#6B7280',
-      'circle-stroke-width': 1,
-    },
+    layout: { 'icon-image': 'editor-add', 'icon-allow-overlap': true, 'icon-ignore-placement': true },
   });
   map.addLayer({
     id: 'editor-vertices',
@@ -425,16 +478,9 @@ function addLayers() {
     source: 'editor-vertices',
     filter: ['==', ['get', 'kind'], 'vertex'],
     paint: {
-      'circle-radius': [
-        'case',
-        ['get', 'highlighted'],
-        8,
-        ['get', 'end'],
-        7,
-        ['interpolate', ['linear'], ['zoom'], 13, 2, 16, 4, 18, 5.5],
-      ],
-      'circle-color': ['case', ['get', 'highlighted'], PINK, '#ffffff'],
-      'circle-stroke-color': '#111827',
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 3, 16, ['case', ['get', 'highlighted'], 9, 6], 18, 8],
+      'circle-color': ['case', ['get', 'highlighted'], PINK, ['get', 'end'], '#ffffff', '#203a79'],
+      'circle-stroke-color': ['case', ['get', 'end'], '#111827', '#ffffff'],
       'circle-stroke-width': ['case', ['any', ['get', 'highlighted'], ['get', 'end']], 2, 1.5],
     },
   });
@@ -482,6 +528,29 @@ function cutAt(event: MapMouseEvent) {
   return locateCut(selectedCoordinates(), [event.lngLat.lng, event.lngLat.lat], snapDistance(event.point));
 }
 
+function handleAt(point: Pixel) {
+  if (!map || store.tool.value !== 'edit' || !map.getLayer('editor-vertices')) return null;
+  const coords = selectedCoordinates();
+  const handles = map.queryRenderedFeatures(hitBox(point, 4), { layers: ['editor-vertices', 'editor-midpoints'] });
+  let best = null;
+  let min = 13;
+  for (const handle of handles) {
+    const index = Number(handle.properties.index);
+    const a = coords[index];
+    if (!a) continue;
+    const b = handle.properties.kind === 'mid' ? coords[index + 1] : a;
+    if (!b) continue;
+    const coord: Coord = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const pixel = map.project(coord);
+    const delta = Math.hypot(point.x - pixel.x, point.y - pixel.y);
+    if (delta < min) {
+      min = delta;
+      best = { index, coord, pixel, kind: handle.properties.kind };
+    }
+  }
+  return best;
+}
+
 function snapDistance(point: { x: number; y: number }): number {
   if (!map) {
     return 0;
@@ -520,14 +589,17 @@ function onMouseDown(event: MapLayerMouseEvent | MapMouseEvent) {
   }
   const { x, y } = event.point;
   if (store.tool.value === 'edit' && store.selected.value) {
-    const target = hit(event.point, ['editor-vertices', 'editor-midpoints'], 7);
+    const target = handleAt(event.point);
     if (!target) {
       return;
     }
     event.preventDefault();
     map.dragPan.disable();
-    const index = Number(target.properties.index);
-    if (target.properties.kind === 'vertex') {
+    marker.value = null;
+    hover.value = null;
+    pointMenu.value = null;
+    const index = target.index;
+    if (target.kind === 'vertex') {
       const origin = selectedCoordinates()[index]!;
       drag = {
         kind: 'vertex',
@@ -540,7 +612,7 @@ function onMouseDown(event: MapLayerMouseEvent | MapMouseEvent) {
         detach: event.originalEvent.altKey,
       };
     } else {
-      const coord = (target.geometry as { coordinates: Coord }).coordinates;
+      const coord = target.coord;
       drag = { kind: 'mid', index, startX: x, startY: y, moved: false, coord };
     }
     return;
@@ -630,10 +702,16 @@ function onMouseMove(event: MapMouseEvent) {
     hover.value = null;
     return;
   }
-  const handle = store.tool.value === 'edit' ? hit(event.point, ['editor-vertices', 'editor-midpoints'], 7) : null;
+  const handle = handleAt(event.point);
+  marker.value = handle?.pixel ?? null;
   if (handle) {
-    setCursor(handle.properties.kind === 'mid' ? 'copy' : 'grab');
-    hover.value = null;
+    const mid = handle.kind === 'mid';
+    setCursor(mid ? 'copy' : 'grab');
+    hover.value = {
+      x: event.point.x,
+      y: event.point.y,
+      label: mid ? 'Ajouter un point' : 'Glisser pour déplacer · Cliquer pour les actions',
+    };
     return;
   }
   const line = hit(event.point, ['editor-current-done', 'editor-current-planned', 'editor-other-line'], 5);
@@ -663,8 +741,10 @@ function finishDrag(event?: MapMouseEvent) {
   if (!current.moved) {
     if (current.kind === 'vertex') {
       store.selectVertex(current.index);
+      positionMenu();
+    } else if (current.kind === 'mid' && event) {
+      store.insertSelectedVertex(current.index, current.coord);
     }
-    refreshAll();
     return;
   }
   if (current.kind === 'vertex') {
@@ -676,7 +756,9 @@ function finishDrag(event?: MapMouseEvent) {
   } else {
     store.moveWaypoint(current.id, current.coord, current.exact);
   }
-  refreshAll();
+  setSource('editor-current', currentLineData());
+  setSource('editor-vertices', verticesData());
+  positionMenu();
 }
 
 function onClick(event: MapMouseEvent) {
@@ -711,9 +793,14 @@ function onClick(event: MapMouseEvent) {
     else store.notify('Cliquez sur le tracé sélectionné, entre ses extrémités.', 'error');
     return;
   }
+  const handle = handleAt(event.point);
+  if (handle) {
+    if (handle.kind === 'mid') store.insertSelectedVertex(handle.index, handle.coord);
+    else store.selectVertex(handle.index);
+    return;
+  }
   if (store.tool.value === 'edit') {
-    const vertex = hit(event.point, ['editor-vertices'], 7);
-    store.selectVertex(vertex ? Number(vertex.properties.index) : null);
+    store.selectVertex(null);
     return;
   }
   const line = hit(event.point, ['editor-current-done', 'editor-current-planned', 'editor-other-line'], 5);
@@ -821,6 +908,7 @@ onMounted(() => {
   map.on('zoomend', () => {
     store.mapZoom.value = map!.getZoom();
   });
+  map.on('move', positionMenu);
   map.on('movestart', () => {
     marker.value = null;
     hover.value = null;
@@ -896,6 +984,7 @@ watch(
   () => {
     hover.value = null;
     marker.value = null;
+    positionMenu();
     setSource('editor-split', splitData());
     setSource('editor-current', currentLineData());
     setSource('editor-vertices', verticesData());
