@@ -3,7 +3,7 @@
     :open="open"
     title="Relire et proposer mes modifications"
     wide
-    :closable="phase !== 'sending'"
+    :closable="phase !== 'sending' && phase !== 'preparing'"
     @close="close"
   >
     <div class="space-y-5 text-sm text-gray-800">
@@ -120,45 +120,19 @@
           </div>
 
           <div v-if="activeTab === 'github'" class="space-y-4">
-            <div v-if="!viewer" class="space-y-3">
-              <p>
-                Le code et les données de Cyclopolis sont rangés sur GitHub. Pour proposer vos modifications depuis
-                l’éditeur, il faut un compte GitHub gratuit et une clé d’accès, appelée jeton.
-              </p>
-              <ol class="list-decimal space-y-1.5 pl-5">
-                <li>
-                  <a :href="TOKEN_CREATION_URL" target="_blank" rel="noopener" class="text-lvv-blue-600 underline">
-                    Ouvrez cette page de GitHub</a
-                  >. La case « public_repo » est déjà cochée. Choisissez une durée de validité, puis cliquez sur «
-                  Generate token » tout en bas.
-                </li>
-                <li>Copiez le jeton affiché, qui commence par ghp_, et collez-le ci-dessous.</li>
-              </ol>
-              <form class="flex gap-2" @submit.prevent="connect">
-                <input
-                  v-model="tokenInput"
-                  type="password"
-                  autocomplete="off"
-                  placeholder="ghp_…"
-                  class="min-w-0 flex-1 rounded-md border border-gray-300 px-3 py-1.5"
-                />
-                <button type="submit" :class="primaryButton" :disabled="!tokenInput.trim() || connecting">
-                  {{ connecting ? 'Connexion…' : 'Se connecter' }}
-                </button>
-              </form>
-              <p class="text-xs text-gray-500">
-                Le jeton reste enregistré dans ce navigateur. Il sert uniquement à créer vos pull requests sur GitHub.
-                Vous pouvez le supprimer à tout moment.
-              </p>
-            </div>
-
+            <EditorGithubConnection v-if="!viewer" @connected="error = null" />
             <div v-else class="space-y-4">
               <div class="flex items-center gap-3">
                 <img :src="viewer.avatarUrl" alt="" class="h-8 w-8 rounded-full" />
                 <p class="flex-1">
                   Connecté à GitHub en tant que <span class="font-medium">{{ viewer.login }}</span>
                 </p>
-                <button type="button" class="text-xs text-gray-500 hover:underline" @click="disconnect">
+                <button
+                  type="button"
+                  class="text-xs text-gray-500 hover:underline"
+                  :disabled="phase !== 'idle'"
+                  @click="store.disconnect()"
+                >
                   Se déconnecter
                 </button>
               </div>
@@ -261,15 +235,12 @@
 import { fileOutput } from '~/composables/useEditorStore';
 import {
   fetchPullRequestState,
-  fetchViewer,
   REPOSITORY,
   REPOSITORY_URL,
   type SubmitResult,
   type SubmitStep,
   type SubmitTarget,
   submitChanges,
-  TOKEN_CREATION_URL,
-  type Viewer,
 } from '~/helpers/editor/github';
 import { describeChanges, findSection } from '~/helpers/editor/operations';
 
@@ -289,9 +260,7 @@ const secondaryButton =
   'inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm hover:bg-gray-50';
 
 const activeTab = ref<(typeof TABS)[number]['id']>('github');
-const viewer = shallowRef<Viewer | null>(null);
-const tokenInput = ref('');
-const connecting = ref(false);
+const viewer = store.viewer;
 const targetKind = ref<SubmitTarget['kind']>('pull-request');
 const proposalOpen = ref(false);
 const title = ref('');
@@ -441,40 +410,14 @@ watch(
     } else {
       proposalOpen.value = false;
     }
-    if (store.token.value && !viewer.value) {
-      await loadViewer(store.token.value);
-    }
     targetKind.value = targetOptions.value[0]!.id;
   },
 );
 
-async function loadViewer(token: string) {
-  try {
-    viewer.value = await fetchViewer(token);
-    return true;
-  } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : String(cause);
-    viewer.value = null;
-    return false;
-  }
-}
-
-async function connect() {
-  connecting.value = true;
-  error.value = null;
-  const token = tokenInput.value.trim();
-  if (await loadViewer(token)) {
-    store.token.value = token;
-    tokenInput.value = '';
-    targetKind.value = targetOptions.value[0]!.id;
-  }
-  connecting.value = false;
-}
-
-function disconnect() {
-  store.token.value = '';
-  viewer.value = null;
-}
+watch(viewer, () => {
+  targetKind.value = targetOptions.value[0]!.id;
+  if (phase.value === 'confirm') phase.value = 'idle';
+});
 
 function buildBody(): string {
   const lines = ['Modifications préparées avec l’éditeur de Cyclopolis.', ''];
@@ -510,11 +453,17 @@ async function send(force: boolean) {
     return;
   }
   error.value = null;
+  const token = store.token.value;
+  const account = viewer.value;
   phase.value = 'preparing';
   step.value = 'prepare';
   try {
     const target = currentTarget();
     const prepared = await store.prepareSubmission(target);
+    if (token !== store.token.value) {
+      phase.value = 'idle';
+      return;
+    }
     if (prepared.outputs.length === 0) {
       error.value = 'Ces changements sont déjà sur GitHub. Il n’y a rien à proposer.';
       phase.value = 'idle';
@@ -529,8 +478,8 @@ async function send(force: boolean) {
     phase.value = 'sending';
     const labels = prepared.outputs.map((output) => output.label);
     const submitted = await submitChanges({
-      token: store.token.value,
-      viewer: viewer.value,
+      token,
+      viewer: account,
       target,
       tip: prepared.tip,
       files: prepared.outputs.map((output) => ({ path: output.path, content: output.content })),
@@ -546,6 +495,10 @@ async function send(force: boolean) {
     phase.value = 'done';
     message.value = '';
   } catch (cause) {
+    if (store.expireToken(cause, token)) {
+      phase.value = 'idle';
+      return;
+    }
     const text = cause instanceof Error ? cause.message : String(cause);
     error.value = /422/.test(text)
       ? `${text} Quelqu’un a peut-être publié en même temps que vous. Réessayez dans un instant.`

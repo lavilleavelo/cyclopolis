@@ -5,6 +5,8 @@ import { dedupe, distance, formatLength, lineLength } from '~/helpers/editor/geo
 import { EMPTY_FEATURE_FILE, parseFeatureFile, writeFeatureFile } from '~/helpers/editor/geojson-file';
 import {
   fetchBranchHead,
+  fetchViewer,
+  type Viewer,
   fetchBranchTip,
   fetchRawFile,
   GitHubError,
@@ -168,6 +170,65 @@ export function createEditorStore() {
   const glue = useLocalStorage('cyclopolis-editor-glue', true);
   const showOtherLines = useLocalStorage('cyclopolis-editor-other-lines', true);
   const token = useLocalStorage('cyclopolis-editor-github-token', '');
+  const viewer = shallowRef<Viewer | null>(null);
+  const expired = ref(false);
+  const authError = ref('');
+  const checkingToken = ref(false);
+  let authRequest = 0;
+  let savingAccount = false;
+
+  function disconnect() {
+    authRequest++;
+    checkingToken.value = false;
+    viewer.value = null;
+    expired.value = false;
+    authError.value = '';
+    token.value = '';
+  }
+
+  function expireToken(cause: unknown, usedToken: string) {
+    if (!(cause instanceof GitHubError) || cause.status !== 401 || !usedToken || usedToken !== token.value)
+      return false;
+    disconnect();
+    expired.value = true;
+    return true;
+  }
+
+  async function connect(candidate: string) {
+    const request = ++authRequest;
+    checkingToken.value = true;
+    authError.value = '';
+    try {
+      const account = await fetchViewer(candidate);
+      if (request !== authRequest) return false;
+      viewer.value = account;
+      expired.value = false;
+      savingAccount = true;
+      token.value = candidate;
+      savingAccount = false;
+      return true;
+    } catch (cause) {
+      if (request === authRequest && !expireToken(cause, candidate)) authError.value = errorMessage(cause);
+      return false;
+    } finally {
+      if (request === authRequest) checkingToken.value = false;
+    }
+  }
+
+  // Also reflect a change of account in a second editor tab.
+  onMounted(() => {
+    watch(
+      token,
+      (value) => {
+        if (savingAccount) return;
+        viewer.value = null;
+        if (value) void connect(value);
+        else disconnect();
+      },
+      { immediate: true, flush: 'sync' },
+    );
+  });
+
   const proposal = useLocalStorage<Proposal | null>('cyclopolis-editor-proposal', null, {
     serializer: StorageSerializers.object,
   });
@@ -345,10 +406,13 @@ export function createEditorStore() {
     void loadOsm();
     try {
       let sha: string;
+      const savedToken = token.value;
       try {
-        sha = await fetchBranchHead(token.value || null);
+        sha = await fetchBranchHead(savedToken || null);
       } catch (error) {
-        if (error instanceof GitHubError && error.status === 403) {
+        if (error instanceof GitHubError && (error.status === 403 || error.status === 401)) {
+          expireToken(error, savedToken);
+          // The raw files are public and can also be loaded directly by branch name.
           sha = REPOSITORY.branch;
         } else {
           throw error;
@@ -910,6 +974,13 @@ export function createEditorStore() {
     glue,
     showOtherLines,
     token,
+    viewer,
+    expired,
+    checkingToken,
+    authError,
+    connect,
+    disconnect,
+    expireToken,
     proposal,
     selectedAnalysis,
     osm,

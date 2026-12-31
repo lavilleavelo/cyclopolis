@@ -123,7 +123,8 @@ async function ensureFork(token: string, login: string, commitSha: string): Prom
     try {
       await github(`/repos/${fork.full_name}/git/commits/${commitSha}`, { token });
       return fork.full_name;
-    } catch {
+    } catch (error) {
+      if (error instanceof GitHubError && error.status === 401) throw error;
       await wait(3000);
     }
   }
