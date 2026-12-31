@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { computed, effectScope, ref, shallowRef, watch } from 'vue';
+import { computed, effectScope, nextTick, ref, shallowRef, watch } from 'vue';
 import { createEditorStore } from '~/composables/useEditorStore';
 import { GitHubError } from '~/helpers/editor/github';
 
@@ -98,6 +98,24 @@ describe('Editor store', () => {
     expect(store.expireToken(new GitHubError('expired', 401), 'valid')).toBe(true);
     expect(store.viewer.value).toBeNull();
     expect(store.expired.value).toBe(true);
+  });
+
+  it('previews without writing, saves both halves together, and undoes the entire split', async () => {
+    const store = scope.run(createEditorStore)!;
+    await store.load({});
+    store.selectSection(store.currentFile.value!.items[0]!.uid);
+    store.previewSplit({ index: 1, point: [4.81, 45.7] });
+    expect(store.cutPreview.value).toHaveLength(2);
+    expect(store.changedFiles.value).toHaveLength(0);
+    store.splitSelected(['Ouest', 'Est'], true);
+    expect(store.changedFiles.value).toHaveLength(2);
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(900);
+    expect(Object.keys(JSON.parse(localStorage.getItem(draftKey)!).files)).toHaveLength(2);
+    store.undo();
+    expect(store.changedFiles.value).toHaveLength(0);
+    store.redo();
+    expect(store.changedFiles.value).toHaveLength(2);
   });
 
   it('does not disconnect on a rate limit', async () => {

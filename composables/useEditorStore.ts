@@ -1,7 +1,7 @@
 import { StorageSerializers, useLocalStorage, watchDebounced } from '@vueuse/core';
 import type { InjectionKey } from 'vue';
 import { getEditableFiles } from '~/helpers/editor/files';
-import { dedupe, distance, formatLength, lineLength } from '~/helpers/editor/geometry';
+import { type Cut, cutParts, dedupe, distance, formatLength, lineLength } from '~/helpers/editor/geometry';
 import { EMPTY_FEATURE_FILE, parseFeatureFile, writeFeatureFile } from '~/helpers/editor/geojson-file';
 import {
   fetchBranchHead,
@@ -57,7 +57,7 @@ import {
 } from '~/helpers/editor/types';
 import { validateFiles } from '~/helpers/editor/validation';
 
-export type Tool = 'select' | 'draw' | 'reroute';
+export type Tool = 'edit' | 'split' | 'select' | 'draw' | 'reroute';
 
 export type Waypoint = { id: number; coord: Coord; exact: boolean };
 
@@ -154,6 +154,7 @@ export function createEditorStore() {
   const selectedUid = ref<string | null>(null);
   const selectedVertex = ref<number | null>(null);
   const tool = ref<Tool>('select');
+  const cut = shallowRef<Cut | null>(null);
   const rerouteStart = ref<number | null>(null);
   const draft = shallowRef<Draft | null>(null);
   const busy = ref<string | null>(null);
@@ -243,6 +244,9 @@ export function createEditorStore() {
 
   const currentFile = computed(() => (currentPath.value ? (files.value[currentPath.value] ?? null) : null));
   const selected = computed(() => findSection(files.value, selectedUid.value));
+  const cutPreview = computed(() =>
+    cut.value && selected.value ? cutParts(selected.value.feature.geometry.coordinates, cut.value) : null,
+  );
   const allLinks = computed(
     () => new Set(Object.values(pageLinks.value).flatMap((links) => links.map((link) => link.value))),
   );
@@ -318,6 +322,9 @@ export function createEditorStore() {
     }
     future.value = [...future.value, files.value];
     past.value = past.value.slice(0, -1);
+    if (tool.value === 'split' || tool.value === 'reroute') cancelTool();
+    selectedVertex.value = null;
+    notice.value = null;
     files.value = previous;
   }
 
@@ -328,6 +335,8 @@ export function createEditorStore() {
     }
     past.value = [...past.value, files.value];
     future.value = future.value.slice(0, -1);
+    if (tool.value === 'split' || tool.value === 'reroute') cancelTool();
+    selectedVertex.value = null;
     files.value = next;
   }
 
@@ -495,6 +504,8 @@ export function createEditorStore() {
   }
 
   function cancelTool() {
+    cut.value = null;
+    selectedVertex.value = null;
     tool.value = 'select';
     draft.value = null;
     rerouteStart.value = null;
@@ -564,29 +575,28 @@ export function createEditorStore() {
     selectedVertex.value = null;
   }
 
-  function splitSelected() {
-    if (!selectedUid.value || selectedVertex.value === null) {
-      notify('Cliquez d’abord sur le point où couper le tronçon.', 'error');
-      return;
+  function chooseTool(mode: 'select' | 'edit' | 'split') {
+    notice.value = null;
+    cancelTool();
+    if (selected.value) tool.value = mode;
+  }
+
+  function previewSplit(at: Cut) {
+    chooseTool('split');
+    cut.value = at;
+    if (!cutPreview.value) {
+      cut.value = null;
+      notify('Choisissez un point entre les deux extrémités du tronçon.', 'error');
     }
-    const current = selected.value;
-    if (!current) return;
-    const index = selectedVertex.value;
-    const name = current.feature.properties.name;
-    const result = splitSection(
-      files.value,
-      selectedUid.value,
-      { index, point: current.feature.geometry.coordinates[index]! },
-      [name, uniqueName(current.file, name + ' (suite)')],
-      false,
-    );
-    if (!result) {
-      notify('Choisissez un point au milieu du tracé, pas à une extrémité.', 'error');
-      return;
-    }
-    commit(result.files, 'Le tronçon a été coupé en deux. Donnez un nom à la deuxième partie.');
+  }
+
+  function splitSelected(names: [string, string], syncTwins: boolean) {
+    if (!selectedUid.value || !cut.value) return;
+    const result = splitSection(files.value, selectedUid.value, cut.value, names, syncTwins);
+    if (!result) return;
+    cancelTool();
+    commit(result.files, 'Tronçon coupé en deux.');
     selectedUid.value = result.uid;
-    selectedVertex.value = null;
   }
 
   function deleteSelected() {
@@ -594,7 +604,8 @@ export function createEditorStore() {
       return;
     }
     const name = selected.value?.feature.properties.name;
-    commit(deleteSection(files.value, selectedUid.value), `« ${name} » a été supprimé. Ctrl+Z pour annuler.`);
+    cancelTool();
+    commit(deleteSection(files.value, selectedUid.value), `« ${name} » a été supprimé.`);
     selectedUid.value = null;
   }
 
@@ -817,9 +828,10 @@ export function createEditorStore() {
     if (!selected.value) {
       return;
     }
+    const start = selectedVertex.value;
     cancelTool();
     tool.value = 'reroute';
-    rerouteStart.value = selectedVertex.value;
+    rerouteStart.value = start;
   }
 
   async function pickRerouteVertex(index: number) {
@@ -931,6 +943,7 @@ export function createEditorStore() {
       const items = toItems(path, content);
       next[path] = { ...file, original: content, originalItems: items, items };
     }
+    cancelTool();
     files.value = next;
     past.value = [];
     future.value = [];
@@ -968,6 +981,9 @@ export function createEditorStore() {
     selected,
     selectedVertex,
     tool,
+    cutPreview,
+    chooseTool,
+    previewSplit,
     rerouteStart,
     draft,
     draftLegs,

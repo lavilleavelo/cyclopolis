@@ -210,7 +210,7 @@
             :class="toolButton"
             :disabled="!canSplit"
             :title="canSplit ? '' : 'Sélectionnez d’abord un point au milieu du tracé'"
-            @click="store.splitSelected()"
+            @click="store.previewSplit({ index: store.selectedVertex.value!, point: coordinates[store.selectedVertex.value!]! })"
           >
             <Icon name="mdi:content-cut" class="h-4 w-4" /> Couper au point
           </button>

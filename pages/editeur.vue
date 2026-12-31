@@ -73,7 +73,7 @@
           <button
             type="button"
             class="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-lvv-pink px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:opacity-90 disabled:opacity-40"
-            :disabled="store.status.value !== 'ready'"
+            :disabled="store.status.value !== 'ready' || !!store.cutPreview.value || !!store.draft.value"
             title="Relire vos modifications avant de les proposer à l’équipe. Rien n’est publié à cette étape."
             @click="contributeOpen = true"
           >
@@ -105,6 +105,7 @@
         <aside class="w-[22rem] shrink-0 overflow-hidden border-r border-gray-200 bg-white xl:w-96">
           <div v-if="store.status.value === 'ready'" class="h-full">
             <EditorDrawPanel v-if="store.tool.value === 'draw'" />
+            <EditorSplitPanel v-else-if="store.cutPreview.value" />
             <EditorSectionPanel v-else-if="store.selected.value" />
             <EditorSectionList v-else />
           </div>
@@ -345,7 +346,18 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-  if (accountOpen.value || contributeOpen.value || helpOpen.value || restoreOpen.value || isTyping(event.target)) {
+  if (
+    event.cancelBubble ||
+    accountOpen.value ||
+    contributeOpen.value ||
+    helpOpen.value ||
+    restoreOpen.value ||
+    (isTyping(event.target) && !(store.cutPreview.value && event.key === 'Escape'))
+  ) {
+    return;
+  }
+  if (store.cutPreview.value) {
+    if (event.key === 'Escape') store.cancelTool();
     return;
   }
   const modifier = event.metaKey || event.ctrlKey;

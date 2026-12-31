@@ -45,7 +45,7 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import config from '~/config.json';
-import { boundsOf, roundCoord, sameCoord } from '~/helpers/editor/geometry';
+import { boundsOf, CUT_COLORS, roundCoord, sameCoord } from '~/helpers/editor/geometry';
 import { SnapIndex } from '~/helpers/editor/snap-index';
 import { type Coord, isSection, type MapFeature, type MapFeatureCollection } from '~/helpers/editor/types';
 import { OSM_DASHED_TYPES, osmColorExpression } from '~/helpers/editor/osm-style';
@@ -159,7 +159,7 @@ function selectedCoordinates(): Coord[] {
 }
 
 function verticesData(coordinates: Coord[] = selectedCoordinates()) {
-  if (store.tool.value === 'draw' || coordinates.length === 0) {
+  if (store.tool.value === 'split' || store.tool.value === 'draw' || coordinates.length === 0) {
     return featureCollection([]);
   }
   const highlighted = store.tool.value === 'reroute' ? store.rerouteStart.value : store.selectedVertex.value;
@@ -222,6 +222,11 @@ function waypointsData(moving?: { id: number; coord: Coord }) {
   );
 }
 
+function splitData() {
+  const parts = store.cutPreview.value;
+  return featureCollection(parts ? parts.map((part, index) => lineFeature(part, { color: CUT_COLORS[index] })) : []);
+}
+
 function snapData() {
   return featureCollection(snapTarget ? [pointFeature(snapTarget)] : []);
 }
@@ -261,6 +266,7 @@ function refreshAll() {
   setSource('editor-osm-route', osmRouteData());
   setOsmVisibility();
   setSource('editor-other', otherLinesData());
+  setSource('editor-split', splitData());
   setSource('editor-current', currentLineData());
   setSource('editor-endpoints', endpointsData());
   setSource('editor-vertices', verticesData());
@@ -281,6 +287,7 @@ function addLayers() {
     'editor-current',
     'editor-endpoints',
     'editor-vertices',
+    'editor-split',
     'editor-draft',
     'editor-waypoints',
     'editor-snap',
@@ -383,6 +390,13 @@ function addLayers() {
     source: 'editor-draft',
     filter: ['any', ['==', ['get', 'pending'], true], ['==', ['get', 'rubber'], true]],
     paint: { 'line-color': PINK, 'line-width': 2.5, 'line-dasharray': [2, 2], 'line-opacity': 0.8 },
+  });
+  map.addLayer({
+    id: 'editor-split',
+    type: 'line',
+    source: 'editor-split',
+    layout: { 'line-join': 'round' },
+    paint: { 'line-color': ['get', 'color'], 'line-width': 9 },
   });
   map.addLayer({
     id: 'editor-midpoints',
@@ -648,7 +662,7 @@ function finishDrag(event?: MapMouseEvent) {
 }
 
 function onClick(event: MapMouseEvent) {
-  if (suppressClick || !map) {
+  if (suppressClick || !map || store.cutPreview.value) {
     return;
   }
   if (store.tool.value === 'draw') {
@@ -834,6 +848,7 @@ watch(
 
 watch([() => store.files.value, () => store.currentPath.value, () => store.showOtherLines.value], () => {
   setSource('editor-other', otherLinesData());
+  setSource('editor-split', splitData());
   setSource('editor-endpoints', endpointsData());
   setSource('editor-current', currentLineData());
   setSource('editor-vertices', verticesData());
@@ -845,8 +860,10 @@ watch(
     () => store.selectedVertex.value,
     () => store.tool.value,
     () => store.rerouteStart.value,
+    () => store.cutPreview.value,
   ],
   () => {
+    setSource('editor-split', splitData());
     setSource('editor-current', currentLineData());
     setSource('editor-vertices', verticesData());
     setSource('editor-draft', draftData());
