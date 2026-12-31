@@ -97,7 +97,8 @@ const PINK = '#C84271';
 const store = useEditorStore();
 const container = ref<HTMLElement | null>(null);
 const basemap = useLocalStorage<MapStyleKey>('cyclopolis-editor-map-style', 'default');
-const hover = shallowRef<{ x: number; y: number; label: string } | null>(null);
+type SectionTarget = { source: string; id: string };
+const hover = shallowRef<{ x: number; y: number; label: string; section?: SectionTarget } | null>(null);
 
 type Pixel = { x: number; y: number };
 const marker = shallowRef<Pixel | null>(null);
@@ -341,7 +342,8 @@ function addLayers() {
     'editor-waypoints',
     'editor-snap',
   ]) {
-    map.addSource(name, { type: 'geojson', data: empty });
+    const sections = name === 'editor-current' || name === 'editor-other';
+    map.addSource(name, { type: 'geojson', data: empty, ...(sections ? { promoteId: 'uid' } : {}) });
   }
 
   const dashed = ['in', ['get', 'type'], ['literal', OSM_DASHED_TYPES]];
@@ -376,12 +378,28 @@ function addLayers() {
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': ['get', 'color'], 'line-width': 14, 'line-opacity': 0.22, 'line-blur': 2 },
   });
+  // Keep the halo out of hit testing so hovering never changes which section will be selected.
+  const hovered: maplibregl.ExpressionSpecification = ['boolean', ['feature-state', 'hover'], false];
+  for (const source of ['editor-other', 'editor-current']) {
+    map.addLayer({
+      id: source + '-hover',
+      type: 'line',
+      source,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#433E61',
+        'line-width': 15,
+        'line-blur': 2,
+        'line-opacity': ['case', hovered, 0.45, 0],
+      },
+    });
+  }
   map.addLayer({
     id: 'editor-other-line',
     type: 'line',
     source: 'editor-other',
     layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-opacity': 0.45 },
+    paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-opacity': ['case', hovered, 1, 0.45] },
   });
   map.addLayer({
     id: 'editor-current-casing',
@@ -522,6 +540,10 @@ function hit(point: { x: number; y: number }, layers: string[], size = 6) {
   }
   const existing = layers.filter((layer) => map!.getLayer(layer));
   return map.queryRenderedFeatures(hitBox(point, size), { layers: existing })[0] ?? null;
+}
+
+function sectionAt(point: Pixel) {
+  return hit(point, ['editor-current-done', 'editor-current-planned', 'editor-other-line'], 5);
 }
 
 function cutAt(event: MapMouseEvent) {
@@ -714,11 +736,20 @@ function onMouseMove(event: MapMouseEvent) {
     };
     return;
   }
-  const line = hit(event.point, ['editor-current-done', 'editor-current-planned', 'editor-other-line'], 5);
-  setCursor(line ? 'pointer' : '');
+  const line = sectionAt(event.point);
+  const selectable = store.tool.value === 'select' && !map.isMoving();
+  setCursor(line && selectable ? 'pointer' : '');
   const osmWay = line || !store.showOsm.value ? null : hit(event.point, ['editor-osm-solid', 'editor-osm-dashed'], 4);
   hover.value = line
-    ? { x: event.point.x, y: event.point.y, label: String(line.properties.label) }
+    ? {
+        x: event.point.x,
+        y: event.point.y,
+        label: String(line.properties.label),
+        section:
+          selectable && !line.properties.selected
+            ? { source: line.source, id: String(line.properties.uid) }
+            : undefined,
+      }
     : osmWay
       ? { x: event.point.x, y: event.point.y, label: `OpenStreetMap · ${osmWay.properties.label}` }
       : null;
@@ -803,7 +834,7 @@ function onClick(event: MapMouseEvent) {
     store.selectVertex(null);
     return;
   }
-  const line = hit(event.point, ['editor-current-done', 'editor-current-planned', 'editor-other-line'], 5);
+  const line = sectionAt(event.point);
   if (line) {
     store.selectSection(String(line.properties.uid));
     return;
@@ -954,7 +985,20 @@ watch([() => store.showOsmRoute.value, () => store.currentPath.value], () => {
   setSource('editor-osm-route', osmRouteData());
 });
 
+watch(
+  () => hover.value?.section?.id,
+  (_, __, onCleanup) => {
+    const section = hover.value?.section;
+    if (!section || !map?.getSource(section.source)) return;
+    map.setFeatureState(section, { hover: true });
+    onCleanup(() => {
+      if (map?.getSource(section.source)) map.removeFeatureState(section, 'hover');
+    });
+  },
+);
+
 watch(basemap, (key) => {
+  hover.value = null;
   map?.setStyle(getMapStyle(key), { diff: false });
 });
 
@@ -967,6 +1011,7 @@ watch(
 );
 
 watch([() => store.files.value, () => store.currentPath.value, () => store.showOtherLines.value], () => {
+  hover.value = null;
   setSource('editor-other', otherLinesData());
   setSource('editor-endpoints', endpointsData());
   setSource('editor-current', currentLineData());
