@@ -25,8 +25,8 @@
           <span
             class="pr-3"
             :class="line.kind === 'add' ? 'text-green-900' : line.kind === 'remove' ? 'text-red-900' : 'text-gray-700'"
-            >{{ line.text }}</span
-          >
+            ><EditorJsonCode :source="line.text"
+          /></span>
         </div>
       </template>
       <p v-if="diff.hunks.length === 0" class="px-3 py-2 text-gray-500">Aucune ligne modifiée.</p>

@@ -34,7 +34,7 @@
 
       <pre
         class="max-h-[60vh] overflow-auto rounded-md bg-gray-900 p-3 font-mono text-xs leading-relaxed text-gray-100"
-        >{{ content }}</pre>
+      ><EditorJsonCode :source="content" dark /></pre>
     </div>
   </EditorModal>
 </template>
