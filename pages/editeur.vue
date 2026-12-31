@@ -2,11 +2,15 @@
   <div class="flex h-screen flex-col bg-gray-50 text-gray-900">
     <header class="z-20 flex h-14 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-3 sm:px-4">
       <NuxtLink to="/" class="shrink-0" title="Retour au site">
-        <img src="https://cyclopolis.lavilleavelo.org/logo-cyclopolis-header.png" alt="Cyclopolis" class="h-7 w-auto" />
+        <img
+          src="https://cyclopolis.lavilleavelo.org/logo-cyclopolis-header.png"
+          alt="Cyclopolis"
+          class="hidden h-7 w-auto lg:block"
+        />
       </NuxtLink>
       <span class="hidden h-6 w-px shrink-0 bg-gray-200 sm:block" />
-      <div class="hidden shrink-0 items-center gap-2 sm:flex">
-        <h1 class="whitespace-nowrap text-sm font-semibold text-gray-900">Éditeur des voies</h1>
+      <div class="hidden shrink-0 items-center gap-2 lg:flex">
+        <h1 class="hidden whitespace-nowrap text-sm font-semibold text-gray-900 xl:block">Éditeur des voies</h1>
         <span class="rounded-full bg-lvv-pink/10 px-2 py-0.5 text-xs font-semibold text-lvv-pink">2030</span>
       </div>
       <ClientOnly>
@@ -15,6 +19,7 @@
 
       <div class="ml-auto flex shrink-0 items-center gap-2">
         <ClientOnly>
+          <EditorGithubAccount v-model="accountOpen" />
           <a
             v-if="store.proposal.value"
             :href="store.proposal.value.url"
@@ -24,7 +29,7 @@
             title="Votre dernière pull request sur GitHub"
           >
             <Icon name="mdi:source-pull" class="h-4 w-4" />
-            <span class="hidden xl:inline">Ma pull request</span>
+            <span class="hidden 2xl:inline">Ma pull request</span>
           </a>
           <span
             v-if="savedTime"
@@ -32,8 +37,8 @@
             title="Vos modifications restent sur cet ordinateur, même si vous fermez la page. Personne d’autre ne les voit tant que vous ne les proposez pas."
           >
             <Icon name="mdi:content-save-check-outline" class="h-4 w-4" />
-            <span class="hidden xl:inline">Enregistré dans ce navigateur à</span>
-            <span class="xl:hidden">Enregistré à</span>
+            <span class="hidden 2xl:inline">Enregistré dans ce navigateur à</span>
+            <span class="2xl:hidden">Enregistré à</span>
             {{ savedTime }}
           </span>
           <div class="flex items-center rounded-md border border-gray-200">
@@ -87,6 +92,15 @@
     </header>
 
     <ClientOnly>
+      <div
+        v-if="store.expired.value && !dismissed"
+        class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950"
+        role="status"
+      >
+        <span><strong>Connexion GitHub expirée ou refusée.</strong> Vous pouvez continuer à modifier la carte.</span>
+        <button type="button" class="font-semibold underline" @click="accountOpen = true">Se reconnecter</button>
+        <button type="button" class="hover:underline" @click="dismissed = true">Plus tard</button>
+      </div>
       <div class="relative flex min-h-0 flex-1">
         <aside class="w-[22rem] shrink-0 overflow-hidden border-r border-gray-200 bg-white xl:w-96">
           <div v-if="store.status.value === 'ready'" class="h-full">
@@ -97,8 +111,15 @@
           <div v-else-if="store.status.value === 'error'" class="space-y-3 p-4 text-sm">
             <p class="font-medium text-red-800">Les voies n’ont pas pu être chargées depuis GitHub.</p>
             <p class="text-gray-700">{{ store.loadError.value }}</p>
-            <button type="button" class="rounded-md bg-lvv-blue-600 px-3 py-1.5 text-white" @click="start()">
+            <button
+              type="button"
+              class="rounded-md bg-lvv-blue-600 px-3 py-1.5 text-white"
+              @click="start(!!store.savedDraft.value)"
+            >
               Réessayer
+            </button>
+            <button type="button" class="block text-lvv-blue-600 underline" @click="accountOpen = true">
+              Gérer la connexion GitHub
             </button>
           </div>
           <div v-else class="flex items-center gap-2 p-4 text-sm text-gray-600">
@@ -218,6 +239,11 @@ provideEditorStore(store);
 const route = useRoute();
 const router = useRouter();
 
+const accountOpen = ref(false);
+const dismissed = ref(false);
+watch(store.expired, () => {
+  dismissed.value = false;
+});
 const contributeOpen = ref(false);
 const helpOpen = ref(false);
 const restoreOpen = ref(false);
@@ -319,7 +345,7 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
-  if (contributeOpen.value || helpOpen.value || restoreOpen.value || isTyping(event.target)) {
+  if (accountOpen.value || contributeOpen.value || helpOpen.value || restoreOpen.value || isTyping(event.target)) {
     return;
   }
   const modifier = event.metaKey || event.ctrlKey;
