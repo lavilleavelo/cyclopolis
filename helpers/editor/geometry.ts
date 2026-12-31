@@ -59,6 +59,31 @@ export function nearestOnLine(
   return best;
 }
 
+export const CUT_COLORS = ['#1555c0', '#ce2860'] as const;
+export type Cut = { index: number; point: Coord };
+
+export function locateCut(coordinates: Coord[], point: Coord, tolerance: number): Cut | null {
+  const nearest = nearestOnLine(coordinates, point);
+  if (!nearest || nearest.distance > tolerance) return null;
+  const { segment } = nearest;
+  // Snap to an existing vertex without making short segments impossible to split.
+  const a = coordinates[segment]!;
+  const b = coordinates[segment + 1]!;
+  const radius = Math.min(tolerance / 2, distance(a, b) / 4);
+  if (distance(a, nearest.point) <= radius) return segment === 0 ? null : { index: segment, point: a };
+  if (distance(b, nearest.point) <= radius)
+    return segment + 2 === coordinates.length ? null : { index: segment + 1, point: b };
+  return { index: segment + 1, point: nearest.point };
+}
+
+export function cutParts(coordinates: Coord[], cut: Cut): [Coord[], Coord[]] | null {
+  const { index, point } = cut;
+  if (index < 1 || index >= coordinates.length) return null;
+  const left = dedupe([...coordinates.slice(0, index), point]);
+  const right = dedupe([point, ...coordinates.slice(index)]);
+  return left.length > 1 && right.length > 1 ? [left, right] : null;
+}
+
 export function sampleLine(coordinates: Coord[], step: number): Coord[] {
   if (coordinates.length < 2) {
     return [...coordinates];

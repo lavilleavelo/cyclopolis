@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseFeatureFile, serializeValue, writeFeatureFile, EMPTY_FEATURE_FILE } from '~/helpers/editor/geojson-file';
+import { locateCut, cutParts, lineLength } from '~/helpers/editor/geometry';
 import { getPageLinks } from '~/helpers/editor/links';
 import {
   addSection,
@@ -304,7 +305,7 @@ describe('operations', () => {
         [2, 2],
       ]),
     ]);
-    const result = splitSection({ long }, 'long#0', 1)!;
+    const result = splitSection({ long }, 'long#0', { index: 1, point: [1, 1] }, ['Long', 'Long (suite)'], false)!;
     const [left, right] = result.files.long!.items.map((item) => item.feature as SectionFeature);
     expect(left!.geometry.coordinates).toEqual([
       [0, 0],
@@ -316,6 +317,82 @@ describe('operations', () => {
     ]);
     expect(right!.properties.name).toBe('Long (suite)');
     expect(describeChanges(result.files.long!)).toEqual({ added: ['Long (suite)'], modified: ['Long'], removed: [] });
+  });
+
+  it('projects a click onto the line and rejects clicks outside or at the endpoints', () => {
+    const path: Coord[] = [
+      [4.8, 45.7],
+      [4.81, 45.7],
+      [4.82, 45.7],
+    ];
+    const middle = locateCut(path, [4.805, 45.70001], 5)!;
+    const [left, right] = cutParts(path, middle)!;
+    expect(left).toHaveLength(2);
+    expect(left.at(-1)).toEqual(right[0]);
+    expect(right[0]![1]).toBe(45.7);
+    expect(lineLength(left) + lineLength(right)).toBeCloseTo(lineLength(path), 4);
+    expect(locateCut(path, [4.810001, 45.7], 5)).toEqual({ index: 1, point: path[1] });
+    expect(locateCut(path, [4.81, 45.8], 5)).toBeNull();
+    expect(locateCut(path, path[0]!, 5)).toBeNull();
+    expect(locateCut(path, path.at(-1)!, 5)).toBeNull();
+    expect(cutParts(path, { index: 2, point: path.at(-1)! })).toBeNull();
+  });
+
+  it('cuts identical and reversed paths together without changing variants or reusing an existing ID', () => {
+    const a: Coord = [4.8, 45.7],
+      b: Coord = [4.81, 45.7],
+      point: Coord = [4.805, 45.7];
+    const files = {
+      first: makeFile('first', [section('Rue', [a, b], { id: 'common' })]),
+      second: makeFile(
+        'second',
+        [
+          section('Rue', [b, a], {
+            id: 'common',
+            line: 5,
+            link: '/voie-lyonnaise-5',
+            status: 'done',
+            doneAt: '04/11/2026',
+          }),
+        ],
+        5,
+      ),
+      variant: makeFile('variant', [
+        section('Autre', [a, [4.82, 45.71]], { id: 'common' }),
+        section('Test', [b, [4.84, 45.71]], { id: 'common-suite' }),
+      ]),
+    };
+    const result = splitSection(files, 'first#0', { index: 1, point }, ['Ouest', 'Est'], true)!;
+    const forward = result.files.first!.items.map((i) => i.feature);
+    const reverse = result.files.second!.items.map((i) => i.feature);
+    expect(forward.map((f) => f.properties.id)).toEqual(['common', 'common-suite-2']);
+    expect(reverse.map((f) => f.properties.id)).toEqual(['common-suite-2', 'common']);
+    expect(reverse.map((f) => f.properties.name)).toEqual(['Est', 'Ouest']);
+    expect(reverse.map((f) => f.geometry.coordinates)).toEqual([
+      [b, point],
+      [point, a],
+    ]);
+    expect(reverse[0]!.properties).toMatchObject({
+      line: 5,
+      link: '/voie-lyonnaise-5',
+      status: 'done',
+      doneAt: '04/11/2026',
+    });
+    expect(result.files.variant).toBe(files.variant);
+    expect(files.first.items).toHaveLength(1);
+    const single = splitSection(files, 'first#0', { index: 1, point }, ['Ouest', 'Est'], false)!;
+    expect(single.files.second).toBe(files.second);
+    expect(single.files.first!.items[1]!.feature.properties.id).toBeUndefined();
+  });
+
+  it('does not cut a duplicate in the same file as a shared line', () => {
+    const original = section('Rue', [
+      [4.8, 45.7],
+      [4.82, 45.7],
+    ]);
+    const file = makeFile('line', [original, original]);
+    const split = splitSection({ line: file }, 'line#0', { index: 1, point: [4.81, 45.7] }, ['A', 'B'], true)!;
+    expect(split.files.line!.items.map((i) => i.feature.properties.name)).toEqual(['A', 'B', 'Rue']);
   });
 
   it('inserts new properties in the usual order', () => {

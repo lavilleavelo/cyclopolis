@@ -569,7 +569,17 @@ export function createEditorStore() {
       notify('Cliquez d’abord sur le point où couper le tronçon.', 'error');
       return;
     }
-    const result = splitSection(files.value, selectedUid.value, selectedVertex.value);
+    const current = selected.value;
+    if (!current) return;
+    const index = selectedVertex.value;
+    const name = current.feature.properties.name;
+    const result = splitSection(
+      files.value,
+      selectedUid.value,
+      { index, point: current.feature.geometry.coordinates[index]! },
+      [name, uniqueName(current.file, name + ' (suite)')],
+      false,
+    );
     if (!result) {
       notify('Choisissez un point au milieu du tracé, pas à une extrémité.', 'error');
       return;

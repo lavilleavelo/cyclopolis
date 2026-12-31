@@ -1,4 +1,4 @@
-import { dedupe, sameCoord } from './geometry';
+import { type Cut, cutParts, dedupe, sameCoord } from './geometry';
 import {
   type Coord,
   type EditorFile,
@@ -249,33 +249,65 @@ export function uniqueName(file: EditorFile, wanted: string, ignoreUid?: string)
   return `${wanted} ${counter}`;
 }
 
+// An identical feature repeated in the same file is not another participating line.
+export function findSplitTwins(files: EditorFiles, uid: string) {
+  const path = findSection(files, uid)?.file.path;
+  const twins = findTwins(files, uid);
+  return twins.filter((twin) => twin.path !== path && twins.filter((other) => other.path === twin.path).length === 1);
+}
+
 export function splitSection(
   files: EditorFiles,
   uid: string,
-  index: number,
+  cut: Cut,
+  names: [string, string],
+  syncTwins: boolean,
 ): { files: EditorFiles; uid: string } | null {
   const found = findSection(files, uid);
-  const coordinates = found?.feature.geometry.coordinates;
-  if (!found || !coordinates || index <= 0 || index >= coordinates.length - 1) {
-    return null;
-  }
-  const items = [...found.file.items];
-  items[found.index] = withSectionGeometry(found.item, coordinates.slice(0, index + 1));
-  const second: EditorItem = {
-    uid: newUid(),
-    originalIndex: null,
-    feature: {
-      ...found.feature,
-      properties: setProperty(
-        { ...found.feature.properties, name: uniqueName(found.file, `${found.feature.properties.name} (suite)`) },
+  if (!found) return null;
+  const parts = cutParts(found.feature.geometry.coordinates, cut);
+  if (!parts) return null;
+  const twins = syncTwins ? findSplitTwins(files, uid) : [];
+  const targets = [{ uid, reversed: false }, ...twins];
+  const ids = new Set(Object.values(files).flatMap((file) => file.items.map((item) => item.feature.properties.id)));
+  const sharedIds = new Map<string, string>();
+  let next = files;
+  const secondUid = newUid();
+  for (const target of targets) {
+    const current = findSection(next, target.uid)!;
+    const { file, item, feature, index } = current;
+    const id = feature.properties.id;
+    // Keep associations per original ID, even when other variants use that ID too.
+    if (
+      id &&
+      !sharedIds.has(id) &&
+      targets.some((other) => other.uid !== target.uid && findSection(files, other.uid)?.feature.properties.id === id)
+    ) {
+      let candidate = id + '-suite';
+      for (let i = 2; ids.has(candidate); i++) candidate = id + '-suite-' + i;
+      ids.add(candidate);
+      sharedIds.set(id, candidate);
+    }
+    const items = [...file.items];
+    const halves = parts.map((coordinates, i) => {
+      const properties = setProperty(
+        { ...feature.properties, name: names[i]! },
         'id',
-        undefined,
-      ),
-      geometry: { ...found.feature.geometry, coordinates: coordinates.slice(index) },
-    },
-  };
-  items.splice(found.index + 1, 0, second);
-  return { files: withItems(files, found.file.path, items), uid: second.uid };
+        i === 0 ? id : id && sharedIds.get(id),
+      );
+      return withSectionGeometry(
+        {
+          ...item,
+          ...(i === 1 ? { uid: target.uid === uid ? secondUid : newUid(), originalIndex: null } : {}),
+          feature: { ...feature, properties },
+        },
+        target.reversed ? [...coordinates].reverse() : coordinates,
+      );
+    });
+    items.splice(index, 1, ...(target.reversed ? halves.reverse() : halves));
+    next = withItems(next, file.path, items);
+  }
+  return { files: next, uid: secondUid };
 }
 
 export function deleteSection(files: EditorFiles, uid: string): EditorFiles {
