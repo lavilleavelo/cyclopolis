@@ -566,8 +566,13 @@
     },
     {
       "month": "2026-11-01",
-      "count": 93079,
-      "estimated": 63812
+      "count": 93123,
+      "estimated": 63818
+    },
+    {
+      "month": "2026-12-01",
+      "count": 74860,
+      "estimated": 47425
     }
   ]
 }
