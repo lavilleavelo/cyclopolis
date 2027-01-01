@@ -1,10 +1,10 @@
 {
   "idPdc": 100049671,
   "flows": [
-    { "id": "353399179", "type": "BIKE", "direction": "IN", "name": "Lyon 7_R.Servant_Vélo avec trottinette OvE sur piste" },
-    { "id": "353399180", "type": "BIKE", "direction": "IN", "name": "Lyon 7_R.Servant_Vélo avec trottinette EvO à côté" },
-    { "id": "353399182", "type": "BIKE", "direction": "OUT", "name": "Lyon 7_R.Servant_Vélo avec trottinette OvE à côté" },
-    { "id": "353399183", "type": "BIKE", "direction": "OUT", "name": "Lyon 7_R.Servant_Vélo avec trottinette EvO sur piste" }
+    { "id": "353399179", "type": "BIKE", "direction": "IN", "name": "Lyon 7_Raoul Servant [Bike Servant OvE piste]" },
+    { "id": "353399180", "type": "BIKE", "direction": "IN", "name": "Lyon 7_Raoul Servant [Bike Servant EvO piste]" },
+    { "id": "353399182", "type": "BIKE", "direction": "OUT", "name": "Lyon 7_Raoul Servant [Bike Servant OvE piste]" },
+    { "id": "353399183", "type": "BIKE", "direction": "OUT", "name": "Lyon 7_Raoul Servant [Bike Servant EvO piste]" }
   ],
   "months": {
     "2015-01-01": { "353399179": 2778, "353399180": 0, "353399182": 5477, "353399183": 0 },
@@ -149,6 +149,7 @@
     "2026-08-01": { "353399179": 12476, "353399180": 2094, "353399182": 1322, "353399183": 12524 },
     "2026-09-01": { "353399179": 24151, "353399180": 3260, "353399182": 1852, "353399183": 25005 },
     "2026-10-01": { "353399179": 19778, "353399180": 2948, "353399182": 1442, "353399183": 20390 },
-    "2026-11-01": { "353399179": 18453, "353399180": 2805, "353399182": 1827, "353399183": 19623 }
+    "2026-11-01": { "353399179": 18453, "353399180": 2805, "353399182": 1827, "353399183": 19623 },
+    "2026-12-01": { "353399179": 14174, "353399180": 2049, "353399182": 1282, "353399183": 15196 }
   }
 }

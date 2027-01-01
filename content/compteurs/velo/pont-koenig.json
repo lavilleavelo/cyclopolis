@@ -14,6 +14,15 @@
       "type": "outage",
       "from": "2016-10-01",
       "to": "2016-11-01"
+    },
+    {
+      "type": "partial",
+      "from": "2026-11-01",
+      "channels": [
+        "353717843"
+      ],
+      "share": 0.14,
+      "estimate": "single-sensor"
     }
   ],
   "counts": [
@@ -503,7 +512,13 @@
     },
     {
       "month": "2026-11-01",
-      "count": 13420
+      "count": 13420,
+      "estimated": 2382
+    },
+    {
+      "month": "2026-12-01",
+      "count": 10239,
+      "estimated": 1906
     }
   ]
 }
